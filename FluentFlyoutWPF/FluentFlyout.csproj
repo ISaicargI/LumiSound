@@ -38,7 +38,6 @@
     <None Remove="Resources\FluentFlyoutDemo4.1.png" />
     <None Remove="Resources\FluentFlyoutDemo5.1.png" />
     <None Remove="Resources\FluentFlyoutDemo9.1.png" />
-    <None Remove="Resources\FluentFlyoutHero-NoTitle.png" />
     <None Remove="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
     <None Remove="Resources\FluentFlyoutVolumeDemo.png" />
     <None Remove="Resources\LumiSoundHero.png" />
@@ -65,7 +64,6 @@
     </Content>
     <Resource Include="Resources\FluentFlyout2.ico" />
     <Resource Include="Resources\FluentFlyoutDemo9.1.png" />
-    <Resource Include="Resources\FluentFlyoutHero-NoTitle.png" />
     <Resource Include="Resources\LumiSoundHero.png" />
     <Resource Include="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
     <Resource Include="Resources\FluentFlyoutVolumeDemo.png" />
