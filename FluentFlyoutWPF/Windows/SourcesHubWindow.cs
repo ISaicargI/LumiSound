@@ -1,4 +1,3 @@
-// Custom All-in-One Multi-Source Media, SteelSeries Sonar & Search Hub for LumiSound
 using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
 using FluentFlyout.Controls;
@@ -28,7 +27,6 @@ public class SourcesHubWindow : Window
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private static readonly FontFamily FluentIconsFont = new("Segoe Fluent Icons");
 
-    // Obsidian + Cyan palette aligned with Windows 11 Quick Settings
     private static readonly Color BgWindow = Color.FromArgb(0xF5, 0x16, 0x16, 0x18);
     private static readonly Color BorderWindow = Color.FromArgb(0xFF, 0x2C, 0x2C, 0x30);
     private static readonly Color BgCardIdle = Color.FromArgb(0xFF, 0x20, 0x20, 0x23);
@@ -188,7 +186,6 @@ public class SourcesHubWindow : Window
 
         var mainStack = new StackPanel { Orientation = Orientation.Vertical };
 
-        // 1. Header row: Title + Active Count Pill + Auto/Pinned Chip
         var headerGrid = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -286,7 +283,6 @@ public class SourcesHubWindow : Window
         Grid.SetColumn(titleGroup, 0);
         headerGrid.Children.Add(titleGroup);
 
-        // Compact segmented tab switcher: Multimedia | Mezclador
         var tabHost = new Border
         {
             CornerRadius = new CornerRadius(8),
@@ -357,7 +353,6 @@ public class SourcesHubWindow : Window
         headerGrid.Children.Add(tabHost);
         mainStack.Children.Add(headerGrid);
 
-        // 1b. Collapsible 12-Color Among Us Switcher Bar
         var colorBarStack = new StackPanel { Orientation = Orientation.Vertical };
         var colorBarHeader = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         colorBarHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -500,7 +495,6 @@ public class SourcesHubWindow : Window
             RepositionAboveTaskbar();
         };
 
-        // 2. Media Tab Container + Command Search Bar + App Target Selector
         _mediaTabContainer = new StackPanel { Orientation = Orientation.Vertical };
         var searchBorder = new Border
         {
@@ -621,7 +615,6 @@ public class SourcesHubWindow : Window
         Grid.SetColumn(inputOverlay, 1);
         searchRow.Children.Add(inputOverlay);
 
-        // Target app chips (YTM | Spotify | Amazon)
         var targetStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (var appKey in new[] { "YTM", "Spotify", "Amazon" })
         {
@@ -662,7 +655,6 @@ public class SourcesHubWindow : Window
         searchBorder.Child = searchRow;
         _mediaTabContainer.Children.Add(searchBorder);
 
-        // Subtle Status Banner (auto-launch progress / clipboard copy hint / error)
         _statusBannerText = new TextBlock
         {
             FontSize = 10.5,
@@ -682,10 +674,8 @@ public class SourcesHubWindow : Window
         };
         _mediaTabContainer.Children.Add(_statusBanner);
 
-        // Search results scrollable container (initialized above alongside _searchBox handlers)
         _mediaTabContainer.Children.Add(_searchResultsScroll);
 
-        // 3. Scrollable Sources List grouped by SteelSeries Sonar Channel
         _listPanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
@@ -701,7 +691,6 @@ public class SourcesHubWindow : Window
         _mediaTabContainer.Children.Add(scrollViewer);
         mainStack.Children.Add(_mediaTabContainer);
 
-        // 3b. Mixer Tab Container (EarTrumpet replacement: devices + per-app sliders)
         _mixerPanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
@@ -717,7 +706,6 @@ public class SourcesHubWindow : Window
         };
         mainStack.Children.Add(_mixerTabContainer);
 
-        // 4. Quick Settings Style Footer Bar (Output Device + Sonar + FluentFlyout Settings)
         mainStack.Children.Add(new Border
         {
             Height = 1,
@@ -2257,7 +2245,6 @@ public class SourcesHubWindow : Window
 
         cardStack.Children.Add(controlsRow);
 
-        // --- Row 3: Interactive Seekbar with Slim Cyan Track ---
         if (snap.Timeline != null)
         {
             double maxSec = snap.Timeline.MaxSeekTime > snap.Timeline.StartTime
@@ -2928,7 +2915,6 @@ public class SourcesHubWindow : Window
     {
         var stack = new StackPanel { Orientation = Orientation.Vertical };
 
-        // Header row: Endpoint icon + ShortName + Default/Set-Default pill
         var header = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -3073,7 +3059,6 @@ public class SourcesHubWindow : Window
             stack.Children.Add(routeChip);
         }
 
-        // Master slider row
         bool localMuted = dev.IsMuted;
         var muteGlyph = MakeGlyph(localMuted ? "\uE74F" : "\uE767", 12,
             localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
@@ -3162,7 +3147,6 @@ public class SourcesHubWindow : Window
             syncingMaster = false;
         });
 
-        // Per-app volume rows inside this device
         if (dev.Apps.Count > 0)
         {
             stack.Children.Add(new Border
@@ -3176,7 +3160,6 @@ public class SourcesHubWindow : Window
                 stack.Children.Add(BuildMixerAppRow(dev.DeviceId, app));
         }
 
-        // Card container with cyan left stripe if default
         var outerGrid = new Grid();
         outerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         outerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

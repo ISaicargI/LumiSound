@@ -1,4 +1,3 @@
-// Localhost Bridge for YouTube Music Desktop API v1 + Multi-Process CoreAudio Sonar Mapper + Reliable Win32 Window Activator
 using FluentFlyout.Classes.Utils;
 using NAudio.CoreAudioApi;
 using System;

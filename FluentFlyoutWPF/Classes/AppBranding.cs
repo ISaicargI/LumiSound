@@ -4,9 +4,6 @@
 
 namespace FluentFlyoutWPF.Classes;
 
-/// <summary>
-/// Centralized branding, repository, update, and transparent donation links for LumiSound.
-/// </summary>
 public static class AppBranding
 {
     public const string AppName = "LumiSound";

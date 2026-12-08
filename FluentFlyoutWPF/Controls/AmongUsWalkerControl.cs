@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Alan Vázquez Cruz (ISaicargI)
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Original anime-chibi Kitsune vector mascot ("Lumi") with 12 live color themes, WASAPI audio reactivity & optional headphones
 using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes;
 using System;
@@ -33,7 +32,7 @@ public sealed class AmongUsWalkerControl : UserControl
         new("Coral", "Coral", Color.FromRgb(0xFB, 0x71, 0x85), Color.FromRgb(0xBE, 0x12, 0x3C)),
     ];
 
-    // Seamless 4-beat chibi walk/hop sequence: 1=LeftStep, 3=SquashContact, 2=RightStep, 4=Pass
+    // Walk cycle frames: 1=LeftStep, 3=Contact, 2=RightStep, 4=Pass
     private static readonly int[] RunSequence = [1, 3, 2, 4];
 
     private static readonly Color OutlineColor = Color.FromRgb(0x0D, 0x12, 0x1A);

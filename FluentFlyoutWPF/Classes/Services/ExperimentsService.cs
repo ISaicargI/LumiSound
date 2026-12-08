@@ -47,7 +47,7 @@ internal class ExperimentsService
 
     public static Task<ExperimentsResult> GetExperimentsAsync()
     {
-        // Fork builds never contact upstream private telemetry/experiment endpoints.
+        // Disabled: this fork does not contact upstream experiment endpoints.
         _experiments = [];
         _hasExperiments = false;
         return Task.FromResult(new ExperimentsResult { Success = true });

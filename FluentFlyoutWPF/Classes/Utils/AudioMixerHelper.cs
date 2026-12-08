@@ -7,10 +7,7 @@ using System.Windows.Media;
 
 namespace FluentFlyout.Classes.Utils;
 
-/// <summary>
-/// Provides EarTrumpet-style playback device enumeration, default endpoint switching,
-/// and per-application volume/mute control across all active audio render devices.
-/// </summary>
+// CoreAudio playback/capture enumeration, default endpoint switching, and per-app audio routing.
 public static class AudioMixerHelper
 {
     public sealed class MixerDeviceSnapshot
