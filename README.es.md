@@ -26,13 +26,11 @@
 
 ## Demostraci&oacute;n r&aacute;pida
 
-<!-- TODO (Alan): Arrastra y suelta tu video .mp4 o .gif de 15-25s directamente en el editor de GitHub (reemplaza este comentario por la URL generada) mostrando:
-  1. Clic en el widget de la barra de tareas para abrir la Central Obsidian + Cyan
-  2. Mover una app de salida con [⇄] y ajustar sliders por app en Mezclador
-  3. Silenciar micrófono + añadir canción a YouTube Music Desktop
-  4. Lumi reaccionando al audio en vivo -->
+Mira **LumiSound** en acci&oacute;n desde el [sitio web oficial](https://isaicargi.github.io/LumiSound/#demo) o abre directamente [`docs/demo/lumisound.mov`](docs/demo/lumisound.mov):
 
-> **Espacio para demo visual:** Reemplaza el comentario superior por tu GIF/MP4 de 15&ndash;25s (clic al widget &rarr; mover app con `[⇄]` &rarr; mutear mic &rarr; buscar en YTM &rarr; **Lumi** reaccionando al audio).
+- Abre la **Central de Audio Obsidian + Cyan** desde la barra de tareas de Windows 11
+- Cambia la salida de cualquier aplicaci&oacute;n en 1 clic con `[⇄]` y ajusta vol&uacute;menes individuales en **Mezclador**
+- Silencia el micr&oacute;fono al instante, agrega canciones a **YouTube Music Desktop** y observa a **Lumi** reaccionar al audio en vivo
 
 ---
 

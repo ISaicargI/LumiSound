@@ -26,13 +26,11 @@
 
 ## See It in Action
 
-<!-- TODO (Alan): Drag and drop a 15-25s .mp4 or .gif screen recording directly into GitHub's README editor (replace this comment with the generated video/gif URL) showing:
-  1. Clicking the taskbar widget to open the Obsidian + Cyan Audio Hub
-  2. Routing an app with [⇄] and adjusting per-app sliders in Mixer
-  3. Muting the microphone + queuing a song in YouTube Music Desktop
-  4. Lumi reacting to live audio -->
+Watch **LumiSound** in action on the [official website](https://isaicargi.github.io/LumiSound/#demo) or open [`docs/demo/lumisound.mov`](docs/demo/lumisound.mov) directly:
 
-> **Demo recording slot:** Replace the comment above with your 15&ndash;25s showcase GIF/MP4 (click the taskbar widget &rarr; route an app with `[⇄]` &rarr; mute mic &rarr; search YTM &rarr; watch **Lumi** dance to live audio).
+- Open the **Obsidian + Cyan Audio Hub** directly from the Windows 11 taskbar
+- Route any app across audio outputs in 1 click with `[⇄]` and adjust per-app sliders in **Mixer**
+- Mute the microphone from the footer, queue tracks in **YouTube Music Desktop**, and watch **Lumi** react to live audio
 
 ---
 
