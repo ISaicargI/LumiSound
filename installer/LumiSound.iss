@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.1.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\LumiSound"
@@ -48,8 +48,8 @@ Name: "autostart"; Description: "Iniciar LumiSound automáticamente con Windows"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\LumiSound"; Filename: "{app}\LumiSound.exe"
-Name: "{autodesktop}\LumiSound"; Filename: "{app}\LumiSound.exe"; Tasks: desktopicon
+Name: "{autoprograms}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LumiSound"; ValueData: """{app}\LumiSound.exe"""; Tasks: autostart; Flags: uninsdeletevalue

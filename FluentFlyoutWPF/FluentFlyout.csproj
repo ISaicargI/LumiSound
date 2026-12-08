@@ -11,7 +11,7 @@
     <AssemblyName>LumiSound</AssemblyName>
     <Product>LumiSound</Product>
     <Authors>Alan Vázquez Cruz (ISaicargI)</Authors>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <AssemblyTitle>LumiSound</AssemblyTitle>
     <Company>ISaicargI</Company>
     <Platforms>x64;ARM64</Platforms>
@@ -62,47 +62,19 @@
     <Content Include="NLog.config">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Resources\FluentFlyout2.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutDemo9.1.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutHero-NoTitle.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutVolumeDemo.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\Onboarding\LockKeysFlyout.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\Onboarding\MediaFlyout.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\Onboarding\Taskbar.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\TrayIcons\FluentFlyoutBlack.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutDemo3.1.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutDemo4.1.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resources\FluentFlyoutDemo5.1.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Resources\TrayIcons\FluentFlyoutWhite.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <Resource Include="Resources\FluentFlyout2.ico" />
+    <Resource Include="Resources\FluentFlyoutDemo9.1.png" />
+    <Resource Include="Resources\FluentFlyoutHero-NoTitle.png" />
+    <Resource Include="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
+    <Resource Include="Resources\FluentFlyoutVolumeDemo.png" />
+    <Resource Include="Resources\Onboarding\LockKeysFlyout.png" />
+    <Resource Include="Resources\Onboarding\MediaFlyout.png" />
+    <Resource Include="Resources\Onboarding\Taskbar.png" />
+    <Resource Include="Resources\TrayIcons\FluentFlyoutBlack.png" />
+    <Resource Include="Resources\TrayIcons\FluentFlyoutWhite.png" />
+    <Resource Include="Resources\FluentFlyoutDemo3.1.png" />
+    <Resource Include="Resources\FluentFlyoutDemo4.1.png" />
+    <Resource Include="Resources\FluentFlyoutDemo5.1.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FluentFlyout.SourceGenerators\FluentFlyout.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
