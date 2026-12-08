@@ -1,2 +1,4 @@
 github: [ISaicargI]
 ko_fi: saicarg
+# Optional direct Stripe Payment Link (uncomment and paste your public buy.stripe.com URL):
+# custom: ['https://buy.stripe.com/YOUR_PAYMENT_LINK']

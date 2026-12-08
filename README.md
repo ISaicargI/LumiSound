@@ -1,81 +1,136 @@
 <p align="center">
-  <img src="docs/lumisound-banner.png" alt="LumiSound" width="760" />
+  <img src="docs/lumisound-banner.png" alt="LumiSound Banner" width="760" />
 </p>
 
-# LumiSound
+<h1 align="center">LumiSound</h1>
 
-**Central de Audio, Mezclador por App y Control Multimedia para Windows 11**  
-*Desarrollado por **Alan Vázquez Cruz (`ISaicargI`)** — Fork comunitario independiente basado en [FluentFlyout](https://github.com/unchihugo/FluentFlyout) por Hugo Li (`unchihugo`), bajo licencia **GNU GPL v3**.*
+<p align="center">
+  <strong>All-in-One Windows 11 Audio Hub, Per-App Mixer &amp; Media Flyout</strong><br />
+  <sub>Obsidian + Cyan taskbar control center &middot; Built by <strong>Alan V&aacute;zquez Cruz (<code>ISaicargI</code>)</strong> &middot; Independent GPL v3 fork of <a href="https://github.com/unchihugo/FluentFlyout">FluentFlyout</a></sub>
+</p>
 
----
+<p align="center">
+  <a href="https://github.com/ISaicargI/LumiSound/releases/latest"><img src="https://img.shields.io/github/v/release/ISaicargI/LumiSound?style=flat-square&color=22d3ee&label=Release" alt="Latest Release" /></a>
+  <a href="https://github.com/ISaicargI/LumiSound/releases"><img src="https://img.shields.io/github/downloads/ISaicargI/LumiSound/total?style=flat-square&color=0891b2&label=Downloads" alt="Downloads" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%20v3-blue?style=flat-square" alt="License GPL v3" /></a>
+  <img src="https://img.shields.io/badge/Windows%2011-x64%20%7C%20.NET%2010-161618?style=flat-square&logo=windows11&logoColor=22d3ee" alt="Windows 11 x64 .NET 10" />
+  <a href="https://github.com/sponsors/ISaicargI"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors" alt="GitHub Sponsors" /></a>
+  <a href="https://ko-fi.com/saicarg"><img src="https://img.shields.io/badge/Ko--fi-Support-ff5e5b?style=flat-square&logo=kofi&logoColor=white" alt="Ko-fi" /></a>
+</p>
 
-## ¿Qué es LumiSound?
-
-**LumiSound** toma la base abierta de FluentFlyout y la amplía con una **Central de Audio todo-en-uno** de estética oscura (**Obsidian + Cyan**), diseñada para controlar múltiples fuentes multimedia, el mezclador de volumen por aplicación, el micrófono y el ruteo de salidas de audio desde la barra de tareas sin cambiar de ventana.
-
-### Novedades de LumiSound frente a FluentFlyout base
-- **Central de Audio (Multimedia | Mezclador):** panel unificado sobre el widget de la barra de tareas con diseño Obsidian (`#161618`) y acento Cyan (`#22D3EE`).
-- **Mezclador de audio integrado (reemplazo ligero de EarTrumpet):**
-  - Control de volumen maestro y por aplicación agrupado por proceso, sin sesiones fantasma duplicadas.
-  - Botón **`[⇄]`** para mover cualquier aplicación a otro canal o salida de audio usando el ruteo persistente nativo de Windows.
-  - Cambio rápido de dispositivo de salida predeterminado en 1 clic.
-- **Control rápido de micrófono (`DataFlow.Capture`):** botón de silencio rápido en el footer (indicador rojo cuando está muteado) + control de ganancia y selector de micrófono en el Mezclador.
-- **Búsqueda y cola rápida de YouTube Music Desktop:** búsqueda en vivo (YTM / Spotify / Amazon), botón `+` para añadir a la fila y vista desplegable de la cola para saltar o quitar canciones.
-- **Integración opcional automática con SteelSeries Sonar:** si SteelSeries GG/Sonar está instalado y activo, permite cambiar la salida física (`Headphones`, monitor, bocinas) de cada canal (`MEDIOS`, `JUEGOS`, `AUX`, `CHAT`) directamente desde LumiSound. En equipos sin Sonar, la app funciona de forma 100% universal sin mostrar controles innecesarios.
-- **Lumi (mascota Kitsune chibi original):** zorrito chibi anime 100% vectorial, reactivo al audio WASAPI, con 12 colores y audífonos opcionales.
-- **Cero telemetría:** no contacta servidores privados ni recopila analíticas. Consulta [PRIVACY-POLICY.md](PRIVACY-POLICY.md).
+<p align="center">
+  <strong>English</strong> &middot; <a href="README.es.md">Espa&ntilde;ol</a> &middot; <a href="https://isaicargi.github.io/LumiSound/">Website</a> &middot; <a href="https://github.com/ISaicargI/LumiSound/releases/latest">Download</a>
+</p>
 
 ---
 
-## Descarga e instalación
+## See It in Action
 
-Ve a la sección de **[Releases](https://github.com/ISaicargI/LumiSound/releases)** y elige tu formato favorito:
+<!-- TODO (Alan): Drag and drop a 15-25s .mp4 or .gif screen recording directly into GitHub's README editor (replace this comment with the generated video/gif URL) showing:
+  1. Clicking the taskbar widget to open the Obsidian + Cyan Audio Hub
+  2. Routing an app with [⇄] and adjusting per-app sliders in Mixer
+  3. Muting the microphone + queuing a song in YouTube Music Desktop
+  4. Lumi reacting to live audio -->
 
-### Opción 1: Instalador de Windows *(recomendado)*
-1. Descarga **`LumiSound-vX.Y.Z-win-x64-Setup.exe`**.
-2. Ejecútalo y sigue el asistente (*crea accesos directos en Menú Inicio, opcionalmente en el Escritorio e inicio automático con Windows*).
-
-### Opción 2: Versión portable (`.zip`)
-1. Descarga **`LumiSound-vX.Y.Z-win-x64-portable.zip`**.
-2. Extrae la carpeta **`LumiSound`** en la ubicación que prefieras (ya viene todo organizado dentro de esa carpeta).
-3. Abre la carpeta `LumiSound` y ejecuta **`LumiSound.exe`**.
-
-> *(Opcional)* Verifica la integridad con `SHA256SUMS.txt`:
-> ```powershell
-> Get-FileHash .\LumiSound-v1.1.0-lumisound-win-x64-Setup.exe -Algorithm SHA256
-> ```
-
-> **Nota sobre Windows SmartScreen:** Al ser un proyecto independiente de código abierto sin certificado comercial de pago, Windows puede mostrar una advertencia inicial (*"Windows protegió su PC"*). Todos los binarios oficiales se compilan directamente desde este repositorio público mediante **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) para total transparencia.
+> **Demo recording slot:** Replace the comment above with your 15&ndash;25s showcase GIF/MP4 (click the taskbar widget &rarr; route an app with `[⇄]` &rarr; mute mic &rarr; search YTM &rarr; watch **Lumi** dance to live audio).
 
 ---
 
-## Compilar desde el código fuente
+## Why LumiSound?
 
-Requisitos: **Windows 11 (x64)** y **.NET 10 SDK**.
+**LumiSound** takes the open-source foundation of [FluentFlyout](https://github.com/unchihugo/FluentFlyout) and expands it into a unified **Obsidian (`#161618`) + Cyan (`#22D3EE`) Audio Hub** right on your Windows 11 taskbar&mdash;replacing multiple separate utilities with one fast, zero-telemetry `.NET 10` app.
+
+| Feature | Windows 11 Default | EarTrumpet | **LumiSound** |
+|---|:---:|:---:|:---:|
+| Per-app volume mixer on taskbar | Slow (2+ clicks) | Yes | **Yes (grouped by process)** |
+| 1-click `[⇄]` per-app output routing | Settings buried | Right-click | **Yes (`IPolicyConfig` / persistent)** |
+| Quick mic mute &amp; capture device switcher | Separate settings | No | **Yes (footer + mixer gain)** |
+| Multi-source SMTC media hub &amp; search | Basic Quick Settings | No | **Yes (YTM / Spotify / Amazon)** |
+| Live YouTube Music Desktop queue | No | No | **Yes (`+` add / jump / remove)** |
+| Auto SteelSeries Sonar physical switching | No | No | **Yes (only if Sonar is active)** |
+| Audio-reactive taskbar mascot (**Lumi**) | No | No | **Yes (12 colors, vector WASAPI)** |
+| 100% Free, Open Source &amp; Zero Telemetry | Closed | Free | **GPL v3 &middot; Zero Telemetry** |
+
+---
+
+## Key Features
+
+- **Unified Audio Hub (`Media | Mixer`):** Clean flyout anchored to the taskbar widget in Obsidian (`#161618`) &amp; Cyan (`#22D3EE`), with live search, card pinning, and quick `[↗]` focus-window action.
+- **Built-in Per-App Mixer (EarTrumpet replacement):**
+  - Master and per-application volume sliders grouped cleanly by process (no duplicate phantom sessions).
+  - **`[⇄]` button** on each app to move it to another audio device or channel using Windows persistent per-app routing.
+  - 1-click default output device switching (`Predeterminado` / `Default`).
+- **Quick Microphone Control (`DataFlow.Capture`):** Instant footer mic mute button with red muted indicator, plus capture gain slider and input device selector inside the Mixer tab.
+- **YouTube Music Desktop Search &amp; Queue:** Live search across YTM / Spotify / Amazon, `+` button to queue tracks immediately, and an expandable queue drawer to skip or remove songs.
+- **Automatic SteelSeries Sonar Integration (Optional):** When SteelSeries GG/Sonar is running, LumiSound groups channels (`MEDIA`, `GAMING`, `AUX`, `CHAT`) and lets you switch their physical output (`Headphones`, monitor, speakers) directly. On PCs without Sonar, no extra controls are shown.
+- **Lumi (Original Chibi Kitsune Mascot):** 100% vector anime fox mascot reactive to live WASAPI audio, featuring 12 selectable colors and toggleable headphones.
+- **Zero Telemetry:** Never contacts private servers or collects analytics. See [PRIVACY-POLICY.md](PRIVACY-POLICY.md).
+
+---
+
+## Download &amp; Installation
+
+Get the latest binaries from **[GitHub Releases](https://github.com/ISaicargI/LumiSound/releases/latest)**:
+
+### Option 1: Windows Installer *(Recommended)*
+1. Download **[`LumiSound-v1.1.1-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe)**.
+2. Run the installer (user-scope, no admin required; optional desktop shortcut and Windows autostart).
+
+### Option 2: Portable (`.zip`)
+1. Download **[`LumiSound-v1.1.1-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip)**.
+2. Extract the `LumiSound` folder anywhere you like.
+3. Run `LumiSound.exe` inside that folder.
+
+### Option 3: WinGet *(Manifests ready in `packaging/winget/`)*
+Once the PR to `microsoft/winget-pkgs` is merged, you will be able to install via:
+```powershell
+winget install ISaicargI.LumiSound
+```
+
+### Verify Checksums (`v1.1.1-lumisound`)
+Compare against [`SHA256SUMS.txt`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt) in PowerShell:
+```powershell
+Get-FileHash .\LumiSound-v1.1.1-lumisound-win-x64-Setup.exe -Algorithm SHA256
+# Expected: 97ECDAF3C4BA09CD4ED550DBD5587C986C42496A0D2F4BA157827B89D5B784ED
+```
+- Portable ZIP SHA-256: `25D640CF53983FF2A8A8FD2ADD9D6E0B3CBDEE52D94D7C00AC9EE468F67A8552`
+
+> **Note on Windows SmartScreen:** Because LumiSound is an independent open-source project without a paid commercial EV code-signing certificate, Windows may show an initial *"Windows protected your PC"* prompt (*More info &rarr; Run anyway*). Every official binary is built publicly and reproducibly by **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) with published SHA-256 checksums.
+
+---
+
+## Build from Source
+
+Requirements: **Windows 11 (x64)** and **.NET 10 SDK**.
 
 ```powershell
+git clone https://github.com/ISaicargI/LumiSound.git
+cd LumiSound
 dotnet build ".\FluentFlyoutWPF\FluentFlyout.csproj" -c Release -p:Platform=x64
 ```
 
 ---
 
-## Apoya el proyecto (Donaciones voluntarias)
+## Support the Project
 
-**LumiSound es 100% gratuito, de código abierto (GPL v3) y sin funciones bloqueadas tras pagos.**  
-Si te ahorra tiempo o te gusta el proyecto, puedes apoyar su mantenimiento de forma totalmente voluntaria:
+**LumiSound is 100% free, open source (GPL v3), with zero paywalled features.**  
+If LumiSound saves you time or improves your setup, voluntary support is always appreciated (card/Stripe checkout supported via Sponsors &amp; Ko-fi):
 
-- **GitHub Sponsors:** https://github.com/sponsors/ISaicargI
-- **Ko-fi:** https://ko-fi.com/saicarg
+- **GitHub Sponsors:** [github.com/sponsors/ISaicargI](https://github.com/sponsors/ISaicargI)
+- **Ko-fi:** [ko-fi.com/saicarg](https://ko-fi.com/saicarg)
+<!-- Optional direct Stripe Payment Link: uncomment and paste your https://buy.stripe.com/... URL below
+- **Stripe (Direct Card):** [Support via Stripe](https://buy.stripe.com/YOUR_PAYMENT_LINK)
+-->
 
-> Las donaciones apoyan únicamente el desarrollo y mantenimiento de este fork por **Alan Vázquez Cruz (`ISaicargI`)**. También te invitamos a conocer y apoyar el proyecto original **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)** de Hugo Li (`unchihugo`).
+> Donations directly support maintenance and development of this fork by **Alan V&aacute;zquez Cruz (`ISaicargI`)**. Please also consider checking out and supporting the upstream **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)** project by Hugo Li (`unchihugo`).
 
 ---
 
-## Licencia y créditos
+## License &amp; Credits
 
-- **Licencia:** [GNU General Public License v3.0 (GPL-3.0-or-later)](LICENSE).
-- **Proyecto base:** [FluentFlyout](https://github.com/unchihugo/FluentFlyout) — Copyright (C) 2024–2026 Hugo Li y colaboradores de FluentFlyout.
-- **Fork LumiSound:** Copyright (C) 2026 Alan Vázquez Cruz (`ISaicargI`).
+- **License:** [GNU General Public License v3.0 (`GPL-3.0-or-later`)](LICENSE)
+- **Upstream Project:** [FluentFlyout](https://github.com/unchihugo/FluentFlyout) &mdash; Copyright (C) 2024&ndash;2026 Hugo Li and FluentFlyout contributors.
+- **LumiSound Fork:** Copyright (C) 2026 Alan V&aacute;zquez Cruz (`ISaicargI`).
 
-### Aviso de marcas de terceros
-LumiSound es un proyecto independiente de código abierto. No está afiliado, patrocinado ni respaldado por el proyecto oficial FluentFlyout, Microsoft, Google / YouTube Music, Spotify, Amazon ni SteelSeries. Todas las marcas mencionadas pertenecen a sus respectivos propietarios y se citan únicamente con fines de compatibilidad.
+### Third-Party Trademarks Notice
+LumiSound is an independent open-source project. It is not affiliated with, sponsored by, or endorsed by the official FluentFlyout project, Microsoft, Google / YouTube Music, Spotify, Amazon, or SteelSeries. All trademarks belong to their respective owners and are referenced solely for compatibility.
