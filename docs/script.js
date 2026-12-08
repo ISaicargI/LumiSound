@@ -7,6 +7,21 @@
   const FALLBACK_SHA =
     "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt";
 
+  const PAGE_TITLES = {
+    en: {
+      home: "LumiSound — Windows 11 Audio Hub, Per-App Mixer & Media Flyout",
+      features: "Features & Compatibility — LumiSound",
+      install: "Compare & Install — LumiSound",
+      support: "Support & Open Source — LumiSound"
+    },
+    es: {
+      home: "LumiSound — Central de Audio, Mezclador por App y Flyout para Windows 11",
+      features: "Funciones y Compatibilidad — LumiSound",
+      install: "Comparativa e Instalación — LumiSound",
+      support: "Apoyar y Código Abierto — LumiSound"
+    }
+  };
+
   const i18n = {
     en: {
       "nav.home": "Home",
@@ -23,7 +38,9 @@
       "hero.ctaStar": "★ Star on GitHub",
       "hero.meta":
         "100% Free & Open Source · Independent fork of FluentFlyout · By Alan Vázquez Cruz (ISaicargI)",
+      "hero.downloadsWord": "downloads",
       "home.compatLabel": "Works with",
+      "home.chipAudio": "Realtek & USB Audio",
       "hub.fTag": "Page 01",
       "hub.fTitle": "Features & Audio Compatibility →",
       "hub.fDesc":
@@ -93,6 +110,7 @@
       "trust.title": "Windows SmartScreen & Integrity Verification",
       "trust.desc":
         "Because LumiSound is an independent open-source release without a paid commercial EV certificate, Windows SmartScreen may show a first-run prompt (More info → Run anyway). Verify your download anytime using SHA256SUMS.txt or inspect the public GitHub Actions workflow.",
+      "trust.sha": "SHA256SUMS.txt →",
       "trust.workflow": "GitHub Actions Build →",
       "trust.privacy": "Privacy Policy →",
       "compare.title": "How LumiSound stacks up",
@@ -107,17 +125,18 @@
       "tbl.r7": "License & Telemetry",
       "tbl.slow": "Slow (2+ clicks)",
       "tbl.yes": "Yes",
-      "tbl.yesFast": "Yes (1-click Obsidian UI)",
+      "tbl.yesCheck": "✓ Yes",
+      "tbl.yesFast": "✓ Yes (1-click Obsidian UI)",
       "tbl.buried": "Buried in Settings",
       "tbl.rightClick": "Right-click menu",
-      "tbl.yesRoute": "Yes ([⇄] button)",
+      "tbl.yesRoute": "✓ Yes ([⇄] button)",
       "tbl.noSeparate": "Separate settings",
       "tbl.no": "No",
-      "tbl.yesMic": "Yes (Footer + Mixer)",
+      "tbl.yesMic": "✓ Yes (Footer + Mixer)",
       "tbl.basic": "Basic Quick Settings",
       "tbl.basicDevices": "Volume only",
-      "tbl.yesSonar": "Yes (Routing + Auto Sonar)",
-      "tbl.yesLumi": "Lumi (12 colors)",
+      "tbl.yesSonar": "✓ Yes (Routing + Auto Sonar)",
+      "tbl.yesLumi": "✓ Lumi (12 colors)",
       "tbl.closed": "Proprietary",
       "tbl.free": "Freeware",
       "tbl.open": "GPL v3 · Zero Telemetry",
@@ -128,6 +147,7 @@
       "support.ghDesc":
         "One-time or monthly sponsorship directly on GitHub with zero platform fees for developers.",
       "support.ghBtn": "Sponsor on GitHub →",
+      "support.kofiTitle": "Ko-fi (Card / Stripe / PayPal)",
       "support.kofiDesc":
         "Buy a coffee in seconds without creating an account. Supports cards via Stripe and PayPal.",
       "support.kofiBtn": "Support on Ko-fi →",
@@ -141,6 +161,14 @@
       "support.upstreamTitle": "Open Source & Upstream",
       "support.upstreamDesc":
         "LumiSound is an independent community fork of FluentFlyout by Hugo Li (unchihugo), licensed under GNU GPL v3. Please also consider checking out and supporting the original FluentFlyout project.",
+      "support.issuesBtn": "Report an Issue",
+      "support.upstreamBtn": "FluentFlyout (Original)",
+      "pager.prevHome": "← Back to Home",
+      "pager.nextInstall": "Next: Compare & Install →",
+      "pager.prevFeatures": "← Features & Compatibility",
+      "pager.nextSupport": "Next: Support & Open Source →",
+      "pager.prevInstall": "← Compare & Install",
+      "pager.backHome": "Back to Home",
       "footer.credits":
         '<strong>LumiSound</strong> &copy; 2026 Alan Vázquez Cruz (<code>ISaicargI</code>) &middot; <a href="https://github.com/ISaicargI/LumiSound/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a> &middot; Independent fork of <a href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout</a> by Hugo Li (<code>unchihugo</code>).',
       "footer.disclaimer":
@@ -161,7 +189,9 @@
       "hero.ctaStar": "★ Dar Star en GitHub",
       "hero.meta":
         "100% Gratis y Open Source · Fork independiente de FluentFlyout · Por Alan Vázquez Cruz (ISaicargI)",
+      "hero.downloadsWord": "descargas",
       "home.compatLabel": "Compatible con",
+      "home.chipAudio": "Realtek y Audio USB",
       "hub.fTag": "Página 01",
       "hub.fTitle": "Funciones y Compatibilidad →",
       "hub.fDesc":
@@ -231,6 +261,7 @@
       "trust.title": "Windows SmartScreen y Verificación de Integridad",
       "trust.desc":
         "Al ser un proyecto independiente de código abierto sin certificado EV comercial de pago, Windows SmartScreen puede mostrar un aviso inicial (Más información → Ejecutar de todas formas). Verifica tu descarga con SHA256SUMS.txt o revisa el flujo público de GitHub Actions.",
+      "trust.sha": "Sumas SHA256SUMS.txt →",
       "trust.workflow": "Compilación GitHub Actions →",
       "trust.privacy": "Política de Privacidad →",
       "compare.title": "LumiSound frente a las alternativas",
@@ -245,17 +276,18 @@
       "tbl.r7": "Licencia y Telemetría",
       "tbl.slow": "Lento (2+ clics)",
       "tbl.yes": "Sí",
-      "tbl.yesFast": "Sí (UI Obsidian en 1 clic)",
+      "tbl.yesCheck": "✓ Sí",
+      "tbl.yesFast": "✓ Sí (UI Obsidian en 1 clic)",
       "tbl.buried": "Oculto en Configuración",
       "tbl.rightClick": "Menú clic derecho",
-      "tbl.yesRoute": "Sí (Botón [⇄])",
+      "tbl.yesRoute": "✓ Sí (Botón [⇄])",
       "tbl.noSeparate": "Configuración aparte",
       "tbl.no": "No",
-      "tbl.yesMic": "Sí (Footer + Mezclador)",
+      "tbl.yesMic": "✓ Sí (Footer + Mezclador)",
       "tbl.basic": "Configuración rápida básica",
       "tbl.basicDevices": "Solo volumen",
-      "tbl.yesSonar": "Sí (Ruteo + Sonar auto)",
-      "tbl.yesLumi": "Lumi (12 colores)",
+      "tbl.yesSonar": "✓ Sí (Ruteo + Sonar auto)",
+      "tbl.yesLumi": "✓ Lumi (12 colores)",
       "tbl.closed": "Propietario",
       "tbl.free": "Freeware",
       "tbl.open": "GPL v3 · Cero Telemetría",
@@ -266,6 +298,7 @@
       "support.ghDesc":
         "Patrocinio único o mensual directo en GitHub sin comisiones de plataforma para el creador.",
       "support.ghBtn": "Patrocinar en GitHub →",
+      "support.kofiTitle": "Ko-fi (Tarjeta / Stripe / PayPal)",
       "support.kofiDesc":
         "Invita un café en segundos sin crear cuenta. Compatible con tarjetas vía Stripe y PayPal.",
       "support.kofiBtn": "Apoyar en Ko-fi →",
@@ -279,6 +312,14 @@
       "support.upstreamTitle": "Código Abierto y Proyecto Base",
       "support.upstreamDesc":
         "LumiSound es un fork comunitario independiente de FluentFlyout de Hugo Li (unchihugo), bajo licencia GNU GPL v3. Te invitamos también a conocer y apoyar el proyecto original FluentFlyout.",
+      "support.issuesBtn": "Reportar un Error",
+      "support.upstreamBtn": "FluentFlyout (Original)",
+      "pager.prevHome": "← Volver al Inicio",
+      "pager.nextInstall": "Siguiente: Comparativa e Instalación →",
+      "pager.prevFeatures": "← Funciones y Compatibilidad",
+      "pager.nextSupport": "Siguiente: Apoyar y Código Abierto →",
+      "pager.prevInstall": "← Comparativa e Instalación",
+      "pager.backHome": "Volver al Inicio",
       "footer.credits":
         '<strong>LumiSound</strong> &copy; 2026 Alan Vázquez Cruz (<code>ISaicargI</code>) &middot; <a href="https://github.com/ISaicargI/LumiSound/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a> &middot; Fork independiente de <a href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout</a> por Hugo Li (<code>unchihugo</code>).',
       "footer.disclaimer":
@@ -300,10 +341,25 @@
   ]);
 
   let currentLang = "en";
+  let cachedDownloads = 0;
+
+  function renderDownloadsPill() {
+    const dlPill = document.getElementById("downloads-pill");
+    if (!dlPill || cachedDownloads <= 0) return;
+    const word = i18n[currentLang]["hero.downloadsWord"] || "downloads";
+    dlPill.textContent = `${cachedDownloads.toLocaleString()} ${word}`;
+    dlPill.classList.remove("hidden");
+  }
 
   function applyLang(lang) {
     currentLang = lang === "es" ? "es" : "en";
     document.documentElement.lang = currentLang;
+
+    const pageKey = document.documentElement.getAttribute("data-page") || "home";
+    if (PAGE_TITLES[currentLang] && PAGE_TITLES[currentLang][pageKey]) {
+      document.title = PAGE_TITLES[currentLang][pageKey];
+    }
+
     const dict = i18n[currentLang];
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
@@ -315,8 +371,18 @@
         }
       }
     });
+
+    renderDownloadsPill();
+
     const toggle = document.getElementById("lang-toggle");
-    if (toggle) toggle.textContent = currentLang === "en" ? "ES" : "EN";
+    if (toggle) {
+      toggle.textContent = currentLang === "en" ? "ES" : "EN";
+      toggle.setAttribute(
+        "aria-label",
+        currentLang === "en" ? "Cambiar a Español" : "Switch to English"
+      );
+    }
+
     try {
       localStorage.setItem("lumisound_lang", currentLang);
     } catch (_) {}
@@ -340,6 +406,24 @@
         applyLang(currentLang === "en" ? "es" : "en");
       });
     }
+  }
+
+  function initMobileMenu() {
+    const btn = document.getElementById("menu-toggle");
+    const menu = document.getElementById("mobile-menu");
+    if (!btn || !menu) return;
+
+    btn.addEventListener("click", () => {
+      const isOpen = menu.classList.toggle("open");
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+      });
+    });
   }
 
   function initCopyButtons() {
@@ -402,15 +486,11 @@
       const releasePill = document.getElementById("release-pill");
       if (releasePill && data.html_url) releasePill.href = data.html_url;
 
-      const totalDownloads = assets.reduce(
+      cachedDownloads = assets.reduce(
         (sum, a) => sum + (typeof a.download_count === "number" ? a.download_count : 0),
         0
       );
-      const dlPill = document.getElementById("downloads-pill");
-      if (dlPill && totalDownloads > 0) {
-        dlPill.textContent = `${totalDownloads.toLocaleString()} downloads`;
-        dlPill.classList.remove("hidden");
-      }
+      renderDownloadsPill();
     } catch (_) {
       const tagEl = document.getElementById("release-tag-text");
       if (tagEl && !tagEl.textContent) tagEl.textContent = FALLBACK_TAG;
@@ -418,6 +498,7 @@
   }
 
   initLang();
+  initMobileMenu();
   initCopyButtons();
   hydrateLatestRelease();
 })();

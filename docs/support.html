@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="support">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Support &amp; Open Source — LumiSound</title>
   <meta name="description" content="LumiSound is 100% free and open source (GPL v3) with zero paywalls. Support development via GitHub Sponsors or Ko-fi (card/Stripe &amp; PayPal)." />
-  <meta name="theme-color" content="#0b0b0e" />
+  <meta name="theme-color" content="#09090c" />
   <link rel="icon" type="image/png" href="lumisound-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,7 +18,7 @@
   <header class="navbar">
     <div class="container nav-inner">
       <a href="index.html" class="brand">
-        <img src="lumisound-icon.png" alt="LumiSound Icon" width="28" height="28" />
+        <img src="lumisound-icon.png" alt="LumiSound Icon" width="30" height="30" />
         <span>Lumi<strong>Sound</strong></span>
       </a>
 
@@ -33,8 +33,16 @@
         <button id="lang-toggle" class="btn-ghost btn-sm" type="button" aria-label="Switch language">ES</button>
         <a class="btn-ghost btn-sm hide-sm" href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a id="nav-download-btn" class="btn-primary btn-sm" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe" data-i18n="nav.download">Download</a>
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">&#9776;</button>
       </div>
     </div>
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile">
+      <a href="index.html" data-i18n="nav.home">Home</a>
+      <a href="features.html" data-i18n="nav.features">Features</a>
+      <a href="install.html" data-i18n="nav.install">Install</a>
+      <a href="support.html" class="active" data-i18n="nav.support">Support</a>
+      <a href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
   </header>
 
   <main>
@@ -44,7 +52,7 @@
       <p data-i18n="support.subtitle">No paywalls, no locked features, no ads. If LumiSound improves your daily setup, voluntary tips help keep updates coming (cards/Stripe supported via Sponsors &amp; Ko-fi).</p>
     </section>
 
-    <section class="section-compact container">
+    <section class="section-block container">
       <div class="two-col">
         <a class="support-card" href="https://github.com/sponsors/ISaicargI" target="_blank" rel="noopener noreferrer">
           <div>
@@ -56,7 +64,7 @@
 
         <a class="support-card" href="https://ko-fi.com/saicarg" target="_blank" rel="noopener noreferrer">
           <div>
-            <h3>Ko-fi (Card / Stripe / PayPal)</h3>
+            <h3 data-i18n="support.kofiTitle">Ko-fi (Card / Stripe / PayPal)</h3>
             <p data-i18n="support.kofiDesc">Buy a coffee in seconds without creating an account. Supports cards via Stripe and PayPal.</p>
           </div>
           <span class="btn-secondary btn-sm" data-i18n="support.kofiBtn">Support on Ko-fi &rarr;</span>
@@ -64,7 +72,7 @@
       </div>
     </section>
 
-    <section class="section-compact container">
+    <section class="section-block container">
       <div class="two-col">
         <div class="card">
           <h3 data-i18n="support.freeWaysTitle">Free Ways to Help</h3>
@@ -80,13 +88,18 @@
           <p data-i18n="support.upstreamDesc">
             LumiSound is an independent community fork of FluentFlyout by Hugo Li (unchihugo), licensed under GNU GPL v3. Please also consider checking out and supporting the original FluentFlyout project.
           </p>
-          <div class="cta-row" style="margin-top: 0.75rem;">
-            <a class="btn-ghost btn-sm" href="https://github.com/ISaicargI/LumiSound/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
-            <a class="btn-ghost btn-sm" href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout (Upstream)</a>
+          <div class="card-actions">
+            <a class="btn-ghost btn-sm" href="https://github.com/ISaicargI/LumiSound/issues" target="_blank" rel="noopener noreferrer" data-i18n="support.issuesBtn">Report an Issue</a>
+            <a class="btn-ghost btn-sm" href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer" data-i18n="support.upstreamBtn">FluentFlyout (Original)</a>
           </div>
         </div>
       </div>
     </section>
+
+    <div class="page-pager container">
+      <a class="btn-ghost" href="install.html" data-i18n="pager.prevInstall">&larr; Compare &amp; Install</a>
+      <a class="btn-secondary" href="index.html" data-i18n="pager.backHome">Back to Home</a>
+    </div>
   </main>
 
   <footer class="footer container">

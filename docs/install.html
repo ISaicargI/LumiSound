@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="install">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Compare &amp; Install — LumiSound</title>
   <meta name="description" content="Compare LumiSound vs Windows 11 Default &amp; EarTrumpet. Download Installer (.exe), Portable (.zip), or WinGet and verify SHA-256 checksums." />
-  <meta name="theme-color" content="#0b0b0e" />
+  <meta name="theme-color" content="#09090c" />
   <link rel="icon" type="image/png" href="lumisound-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,7 +18,7 @@
   <header class="navbar">
     <div class="container nav-inner">
       <a href="index.html" class="brand">
-        <img src="lumisound-icon.png" alt="LumiSound Icon" width="28" height="28" />
+        <img src="lumisound-icon.png" alt="LumiSound Icon" width="30" height="30" />
         <span>Lumi<strong>Sound</strong></span>
       </a>
 
@@ -33,8 +33,16 @@
         <button id="lang-toggle" class="btn-ghost btn-sm" type="button" aria-label="Switch language">ES</button>
         <a class="btn-ghost btn-sm hide-sm" href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a id="nav-download-btn" class="btn-primary btn-sm" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe" data-i18n="nav.download">Download</a>
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">&#9776;</button>
       </div>
     </div>
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Mobile">
+      <a href="index.html" data-i18n="nav.home">Home</a>
+      <a href="features.html" data-i18n="nav.features">Features</a>
+      <a href="install.html" class="active" data-i18n="nav.install">Install</a>
+      <a href="support.html" data-i18n="nav.support">Support</a>
+      <a href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
   </header>
 
   <main>
@@ -44,7 +52,7 @@
       <p data-i18n="install.subtitle">Compare LumiSound against Windows 11 Native and EarTrumpet, then grab the verified .exe, .zip, or WinGet package.</p>
     </section>
 
-    <section class="section-compact container">
+    <section class="section-block container">
       <div class="install-grid">
         <div class="card">
           <h3 data-i18n="inst.setupTitle">Windows Installer (.exe)</h3>
@@ -80,14 +88,14 @@
           </div>
         </div>
         <div class="trust-links">
-          <a id="sha-link" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt &rarr;</a>
+          <a id="sha-link" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" data-i18n="trust.sha">SHA256SUMS.txt &rarr;</a>
           <a href="https://github.com/ISaicargI/LumiSound/blob/master/.github/workflows/release.yml" target="_blank" rel="noopener noreferrer" data-i18n="trust.workflow">GitHub Actions Build &rarr;</a>
           <a href="https://github.com/ISaicargI/LumiSound/blob/master/PRIVACY-POLICY.md" target="_blank" rel="noopener noreferrer" data-i18n="trust.privacy">Privacy Policy &rarr;</a>
         </div>
       </div>
     </section>
 
-    <section class="section-compact container">
+    <section class="section-block container">
       <h2 class="section-title" data-i18n="compare.title">How LumiSound stacks up</h2>
       <div class="table-wrap">
         <table>
@@ -104,37 +112,37 @@
               <td data-i18n="tbl.r1">Process-grouped taskbar mixer</td>
               <td data-i18n="tbl.slow">Slow (2+ clicks)</td>
               <td data-i18n="tbl.yes">Yes</td>
-              <td class="col-highlight" data-i18n="tbl.yesFast">Yes (1-click Obsidian UI)</td>
+              <td class="col-highlight" data-i18n="tbl.yesFast">&#10003; Yes (1-click Obsidian UI)</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r2">Persistent per-app output routing</td>
               <td data-i18n="tbl.buried">Buried in Settings</td>
               <td data-i18n="tbl.rightClick">Right-click menu</td>
-              <td class="col-highlight" data-i18n="tbl.yesRoute">Yes ([⇄] button)</td>
+              <td class="col-highlight" data-i18n="tbl.yesRoute">&#10003; Yes ([⇄] button)</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r3">Quick mic mute &amp; gain</td>
               <td data-i18n="tbl.noSeparate">Separate settings</td>
               <td data-i18n="tbl.no">No</td>
-              <td class="col-highlight" data-i18n="tbl.yesMic">Yes (Footer + Mixer)</td>
+              <td class="col-highlight" data-i18n="tbl.yesMic">&#10003; Yes (Footer + Mixer)</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r4">Multi-source SMTC + YTM / Spotify / Amazon search</td>
               <td data-i18n="tbl.basic">Basic Quick Settings</td>
               <td data-i18n="tbl.no">No</td>
-              <td class="col-highlight" data-i18n="tbl.yes">Yes</td>
+              <td class="col-highlight" data-i18n="tbl.yesCheck">&#10003; Yes</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r5">Sonar, VoiceMeeter &amp; virtual device control</td>
               <td data-i18n="tbl.no">No</td>
               <td data-i18n="tbl.basicDevices">Volume only</td>
-              <td class="col-highlight" data-i18n="tbl.yesSonar">Yes (Routing + Auto Sonar)</td>
+              <td class="col-highlight" data-i18n="tbl.yesSonar">&#10003; Yes (Routing + Auto Sonar)</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r6">Audio-reactive vector mascot</td>
               <td data-i18n="tbl.no">No</td>
               <td data-i18n="tbl.no">No</td>
-              <td class="col-highlight" data-i18n="tbl.yesLumi">Lumi (12 colors)</td>
+              <td class="col-highlight" data-i18n="tbl.yesLumi">&#10003; Lumi (12 colors)</td>
             </tr>
             <tr>
               <td data-i18n="tbl.r7">License &amp; Telemetry</td>
@@ -146,6 +154,11 @@
         </table>
       </div>
     </section>
+
+    <div class="page-pager container">
+      <a class="btn-ghost" href="features.html" data-i18n="pager.prevFeatures">&larr; Features &amp; Compatibility</a>
+      <a class="btn-primary" href="support.html" data-i18n="pager.nextSupport">Next: Support &amp; Open Source &rarr;</a>
+    </div>
   </main>
 
   <footer class="footer container">
