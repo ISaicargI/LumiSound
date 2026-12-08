@@ -1206,7 +1206,7 @@ public class SourcesHubWindow : Window
                     else
                         ShowStatusBanner("No se pudo agregar a la fila.", isError: true);
                 }
-                : null;
+            : null;
 
             var row = BuildSearchResultRow(song, "YTM", async () =>
             {
