@@ -1,7 +1,4 @@
 
-
-https://github.com/user-attachments/assets/e46fe56b-0588-4b57-99f1-d74e2b84ae1a
-
 <p align="center">
   <img src="docs/lumisound-banner.png" alt="LumiSound Banner" width="760" />
 </p>
@@ -31,7 +28,6 @@ https://github.com/user-attachments/assets/e46fe56b-0588-4b57-99f1-d74e2b84ae1a
 ## See It in Action
 
 https://github.com/user-attachments/assets/083114a9-7fe3-43d0-a3f4-d43afb7cdde2
-
 
 Watch **LumiSound** in action on the [official website](https://isaicargi.github.io/LumiSound/#demo) or open [`docs/demo/lumisound.mov`](docs/demo/lumisound.mov) directly:
 
