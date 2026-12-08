@@ -8,9 +8,12 @@
     <UseWindowsForms>False</UseWindowsForms>
     <RootNamespace>FluentFlyoutWPF</RootNamespace>
     <StartupObject>FluentFlyoutWPF.App</StartupObject>
-    <AssemblyName>$(MSBuildProjectName)</AssemblyName>
+    <AssemblyName>LumiSound</AssemblyName>
     <Product>LumiSound</Product>
     <Authors>Alan Vázquez Cruz (ISaicargI)</Authors>
+    <Version>1.1.0</Version>
+    <AssemblyTitle>LumiSound</AssemblyTitle>
+    <Company>ISaicargI</Company>
     <Platforms>x64;ARM64</Platforms>
 	<RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <LangVersion>preview</LangVersion>

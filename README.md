@@ -29,12 +29,21 @@
 
 ## Descarga e instalación
 
-1. Ve a la sección de **[Releases](https://github.com/ISaicargI/LumiSound/releases)** y descarga `LumiSound-vX.Y.Z-win-x64-portable.zip`.
-2. Verifica opcionalmente el archivo `SHA256SUMS.txt` generado automáticamente por GitHub Actions:
-   ```powershell
-   Get-FileHash .\LumiSound-v1.0.0-win-x64-portable.zip -Algorithm SHA256
-   ```
-3. Extrae la carpeta y ejecuta `FluentFlyout.exe`.
+Ve a la sección de **[Releases](https://github.com/ISaicargI/LumiSound/releases)** y elige tu formato favorito:
+
+### Opción 1: Instalador de Windows *(recomendado)*
+1. Descarga **`LumiSound-vX.Y.Z-win-x64-Setup.exe`**.
+2. Ejecútalo y sigue el asistente (*crea accesos directos en Menú Inicio, opcionalmente en el Escritorio e inicio automático con Windows*).
+
+### Opción 2: Versión portable (`.zip`)
+1. Descarga **`LumiSound-vX.Y.Z-win-x64-portable.zip`**.
+2. Extrae la carpeta **`LumiSound`** en la ubicación que prefieras (ya viene todo organizado dentro de esa carpeta).
+3. Abre la carpeta `LumiSound` y ejecuta **`LumiSound.exe`**.
+
+> *(Opcional)* Verifica la integridad con `SHA256SUMS.txt`:
+> ```powershell
+> Get-FileHash .\LumiSound-v1.1.0-lumisound-win-x64-Setup.exe -Algorithm SHA256
+> ```
 
 > **Nota sobre Windows SmartScreen:** Al ser un proyecto independiente de código abierto sin certificado comercial de pago, Windows puede mostrar una advertencia inicial (*"Windows protegió su PC"*). Todos los binarios oficiales se compilan directamente desde este repositorio público mediante **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) para total transparencia.
 

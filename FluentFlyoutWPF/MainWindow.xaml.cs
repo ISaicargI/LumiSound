@@ -62,7 +62,7 @@ public partial class MainWindow : MicaWindow
     private bool _mediaSessionSupportsSeekbar = false; // default off to handle initialization
     private bool _acrylicEnabled = false; // default off to handle initialization
 
-    static Mutex singleton = new Mutex(true, "FluentFlyout"); // to prevent multiple instances of the app
+    static Mutex singleton = new Mutex(true, "LumiSound"); // to prevent multiple instances of the app
     private bool _volumeShortcutKeyDown;
     private NextUpWindow? nextUpWindow = null; // to prevent multiple instances of NextUpWindow
     private string currentTitle = ""; // to prevent NextUpWindow from showing the same song
@@ -110,7 +110,7 @@ public partial class MainWindow : MicaWindow
             {
                 try
                 {
-                    using (EventWaitHandle settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "FluentFlyout_OpenSettings"))
+                    using (EventWaitHandle settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "LumiSound_OpenSettings"))
                     {
                         settingsEvent.Set();
                     }
@@ -131,7 +131,7 @@ public partial class MainWindow : MicaWindow
         {
             try
             {
-                using (EventWaitHandle settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "FluentFlyout_OpenSettings"))
+                using (EventWaitHandle settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "LumiSound_OpenSettings"))
                 {
                     while (true)
                     {
@@ -164,7 +164,7 @@ public partial class MainWindow : MicaWindow
             RegistryKey? key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
             string? executablePath = Environment.ProcessPath;
             if (key != null && executablePath != null)
-                key.SetValue("FluentFlyout", $"\"{executablePath}\"");
+                key.SetValue("LumiSound", $"\"{executablePath}\"");
         }
 
         // display tray icon if enabled
