@@ -270,7 +270,17 @@
             Icon="/Resources/FluentFlyout2.ico"
             Margin="0,127,0,114" Visibility="Collapsed">
             <tray:NotifyIcon.Menu>
-                <ContextMenu>
+                <ContextMenu Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1">
+                    <ui:MenuItem x:Name="NotifyIconAudioHub" Header="Central de Audio" Click="NotifyIconAudioHub_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="MusicNote220" Foreground="#22D3EE"/>
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <ui:MenuItem x:Name="NotifyIconAudioMixer" Header="Mezclador de audio" Click="NotifyIconAudioMixer_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Speaker220" Foreground="#22D3EE"/>
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
                     <ui:MenuItem x:Name="NotifyIconSettings" Header="{DynamicResource TrayIcon_SettingsOption}" Click="openSettings">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Settings20"/>
@@ -295,7 +305,7 @@
                     <Separator></Separator>
                     <ui:MenuItem x:Name="NotifyIconQuit" Header="{DynamicResource TrayIcon_QuitOption}" Click="NotifyIconQuit_Click">
                         <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ArrowExit20"/>
+                            <ui:SymbolIcon Symbol="ArrowExit20" Foreground="#F87171"/>
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
                 </ContextMenu>

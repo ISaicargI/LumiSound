@@ -12,6 +12,7 @@ public partial class AboutViewModel : ObservableObject
 {
     public ObservableCollection<string> Developers { get; } =
     [
+        "Alan Vázquez Cruz (ISaicargI) [LumiSound]",
         "unchihugo",
         "LiAuTraver",
         "kitUIN",

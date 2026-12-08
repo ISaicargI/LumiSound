@@ -75,7 +75,7 @@ public partial class HomePage : Page
 
         if (UpdateState.Current.IsUpdateAvailable)
         {
-            string url = !string.IsNullOrEmpty(UpdateState.Current.UpdateUrl) ? UpdateState.Current.UpdateUrl : "https://fluentflyout.com/changelog/";
+            string url = !string.IsNullOrEmpty(UpdateState.Current.UpdateUrl) ? UpdateState.Current.UpdateUrl : FluentFlyoutWPF.Classes.AppBranding.ReleasesUrl;
             UpdateCheckerService.OpenUpdateUrl(url);
         }
         else
@@ -180,13 +180,13 @@ public partial class HomePage : Page
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = FluentFlyoutWPF.Classes.AppBranding.ReleasesUrl,
+                FileName = FluentFlyoutWPF.Classes.AppBranding.WebsiteUrl,
                 UseShellExecute = true
             });
         }
         catch
         {
-            Logger.Error("Failed to open Microsoft Store page");
+            Logger.Error("Failed to open LumiSound website");
         }
     }
 

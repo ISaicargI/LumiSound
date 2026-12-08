@@ -101,12 +101,18 @@ public class SourcesHubWindow : Window
     private readonly Dictionary<string, BitmapImage> _thumbCache = new();
     private readonly Style? _slimSliderStyle;
 
-    public static void Toggle(MainWindow mainWindow, double anchorLeftDip, double taskbarTopDip)
+    public static void Toggle(MainWindow mainWindow, double anchorLeftDip, double taskbarTopDip, bool openMixerTab = false)
     {
         try
         {
             if (_instance != null && _instance.IsVisible)
             {
+                if (_instance._isMixerTab != openMixerTab)
+                {
+                    _instance.SwitchTab(isMixer: openMixerTab);
+                    _instance.Activate();
+                    return;
+                }
                 _instance.Close();
                 _instance = null;
                 return;
@@ -119,6 +125,8 @@ public class SourcesHubWindow : Window
             double bottomAnchor = taskbarTopDip - 8;
             _instance = new SourcesHubWindow(mainWindow, Math.Max(8, anchorLeftDip), bottomAnchor);
             _instance.Populate(forceRebuild: true);
+            if (openMixerTab)
+                _instance.SwitchTab(isMixer: true);
             _instance.Show();
             _instance.RepositionAboveTaskbar();
             _instance.Activate();

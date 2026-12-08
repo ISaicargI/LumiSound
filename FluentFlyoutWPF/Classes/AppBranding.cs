@@ -13,6 +13,7 @@ public static class AppBranding
     public const string GitHubRepo = "LumiSound";
 
     public const string RepoUrl = "https://github.com/ISaicargI/LumiSound";
+    public const string WebsiteUrl = "https://isaicargi.github.io/LumiSound/";
     public const string IssuesUrl = "https://github.com/ISaicargI/LumiSound/issues/new/choose";
     public const string ReleasesUrl = "https://github.com/ISaicargI/LumiSound/releases";
     public const string ReleasesApiUrl = "https://api.github.com/repos/ISaicargI/LumiSound/releases/latest";

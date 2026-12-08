@@ -475,6 +475,16 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    private void NotifyIconAudioHub_Click(object sender, RoutedEventArgs e)
+    {
+        taskbarWindow?.ToggleSourcesHub(openMixerTab: false);
+    }
+
+    private void NotifyIconAudioMixer_Click(object sender, RoutedEventArgs e)
+    {
+        taskbarWindow?.ToggleSourcesHub(openMixerTab: true);
+    }
+
     private void openSettings(object? sender, EventArgs e)
     {
         SettingsWindow.ShowInstance();

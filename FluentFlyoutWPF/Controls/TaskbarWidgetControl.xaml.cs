@@ -4,6 +4,7 @@
 using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF;
+using FluentFlyoutWPF.Classes.Utils;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -1086,6 +1087,26 @@ public partial class TaskbarWidgetControl : UserControl
     }
 
     // Event handlers for context menu items
+    private void ContextMenuAudioHub_Click(object sender, RoutedEventArgs e)
+    {
+        _mainWindow?.taskbarWindow?.ToggleSourcesHub(openMixerTab: false);
+    }
+
+    private void ContextMenuAudioMixer_Click(object sender, RoutedEventArgs e)
+    {
+        _mainWindow?.taskbarWindow?.ToggleSourcesHub(openMixerTab: true);
+    }
+
+    private void ContextMenuMicMute_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            AudioMixerHelper.ToggleDefaultCaptureMute();
+            FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+        }
+        catch { }
+    }
+
     private async void ContextMenuMediaPlayer_Click(object sender, RoutedEventArgs e)
     {
         if (_mainWindow == null) return;
@@ -1095,11 +1116,33 @@ public partial class TaskbarWidgetControl : UserControl
 
     private void TaskbarContextMenu_Opened(object sender, RoutedEventArgs e)
     {
-        _mainWindow?.PopulateSessionSwitcherMenu(ContextMenuSessionSwitcher);
+        try
+        {
+            var mic = AudioMixerHelper.GetDefaultCaptureDevice();
+            if (mic == null)
+            {
+                ContextMenuMicMute.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                ContextMenuMicMute.Visibility = Visibility.Visible;
+                ContextMenuMicMute.Header = mic.IsMuted ? "Activar micrófono" : "Silenciar micrófono";
+                ContextMenuMicIcon.Symbol = mic.IsMuted ? Wpf.Ui.Controls.SymbolRegular.MicOff20 : Wpf.Ui.Controls.SymbolRegular.Mic20;
+                ContextMenuMicIcon.Foreground = mic.IsMuted
+                    ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F87171"))
+                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22D3EE"));
+            }
+        }
+        catch { }
     }
 
     private void ContextMenuSettings_Click(object sender, RoutedEventArgs e)
     {
         SettingsWindow.ShowInstance();
+    }
+
+    private void ContextMenuExit_Click(object sender, RoutedEventArgs e)
+    {
+        Application.Current.Shutdown();
     }
 }

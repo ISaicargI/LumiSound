@@ -997,12 +997,12 @@ on_error:
         return GetTaskbarXamlElementRect(taskbarHandle, ref _taskbarFrameElement, "TaskbarFrame");
     }
 
-    public void ToggleSourcesHub()
+    public void ToggleSourcesHub(bool openMixerTab = false)
     {
         if (_mainWindow == null) return;
         Dispatcher.Invoke(() =>
         {
-            FluentFlyoutWPF.Windows.SourcesHubWindow.Toggle(_mainWindow, _lastPillLeftDip, _lastTaskbarTopDip);
+            FluentFlyoutWPF.Windows.SourcesHubWindow.Toggle(_mainWindow, _lastPillLeftDip, _lastTaskbarTopDip, openMixerTab);
         });
     }
 

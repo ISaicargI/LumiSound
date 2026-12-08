@@ -101,19 +101,41 @@
                         Background="Transparent" />
             </Grid>
             <Grid.ContextMenu>
-                <ContextMenu Style="{StaticResource UiContextMenu}" Opened="TaskbarContextMenu_Opened">
-                    <ui:MenuItem x:Name="ContextMenuSessionSwitcher" Header="Switch sessions">
-                        <ui:MenuItem Header="{DynamicResource ContextMenuSessionSwitcher}" IsEnabled="False" />
+                <ContextMenu Style="{StaticResource UiContextMenu}"
+                             Background="#161618"
+                             BorderBrush="#3822D3EE"
+                             BorderThickness="1"
+                             Opened="TaskbarContextMenu_Opened">
+                    <ui:MenuItem x:Name="ContextMenuAudioHub" Header="Central de Audio" Click="ContextMenuAudioHub_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="MusicNote220" Foreground="#22D3EE"/>
+                        </ui:MenuItem.Icon>
                     </ui:MenuItem>
+                    <ui:MenuItem x:Name="ContextMenuAudioMixer" Header="Mezclador de audio" Click="ContextMenuAudioMixer_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Speaker220" Foreground="#22D3EE"/>
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <ui:MenuItem x:Name="ContextMenuMicMute" Header="Silenciar micrófono" Click="ContextMenuMicMute_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon x:Name="ContextMenuMicIcon" Symbol="Mic20" Foreground="#22D3EE"/>
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <Separator/>
                     <ui:MenuItem x:Name="ContextMenuMediaPlayer" Header="{DynamicResource OpenMediaPlayerText}" Click="ContextMenuMediaPlayer_Click">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Open20"/>
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
-                    <Separator></Separator>
-                    <ui:MenuItem x:Name="ContextMenuSettings" Header="{DynamicResource TrayIconLeftClickOption1}" Click="ContextMenuSettings_Click">
+                    <ui:MenuItem x:Name="ContextMenuSettings" Header="Ajustes de LumiSound" Click="ContextMenuSettings_Click">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Settings20"/>
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <Separator/>
+                    <ui:MenuItem x:Name="ContextMenuExit" Header="Salir de LumiSound" Click="ContextMenuExit_Click">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Dismiss20" Foreground="#F87171"/>
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
                 </ContextMenu>
