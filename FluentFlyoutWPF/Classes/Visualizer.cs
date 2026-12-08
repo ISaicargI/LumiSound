@@ -41,9 +41,15 @@ namespace FluentFlyoutWPF.Classes
         private DateTime _lastUpdateTime = DateTime.MinValue;
 
         private System.Timers.Timer? _captureWatchdog;
+        private System.Timers.Timer? _autoChannelSwitchTimer;
         private DateTime _lastDataAvailableUtc = DateTime.MinValue;
+        private DateTime _lastAudibleSignalUtc = DateTime.MinValue;
+        private static long _lastGlobalAudibleTicks;
         private int _restartInProgress; // 0=false, 1=true (Interlocked)
         private string? _deviceId; // track current device ID for restart logic
+
+        public static bool IsAudioAudible =>
+            (DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastGlobalAudibleTicks)) < TimeSpan.FromMilliseconds(200).Ticks;
 
         private readonly struct BarGeometry
         {
@@ -201,6 +207,93 @@ namespace FluentFlyoutWPF.Classes
             _barValues = new float[BarCount];
         }
 
+        private static bool IsVirtualAudioDevice(string? friendlyName) =>
+            !string.IsNullOrWhiteSpace(friendlyName) &&
+            (friendlyName.Contains("SteelSeries Sonar", StringComparison.OrdinalIgnoreCase) ||
+             friendlyName.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase) ||
+             friendlyName.Contains("VoiceMeeter", StringComparison.OrdinalIgnoreCase) ||
+             friendlyName.Contains("Wave Link", StringComparison.OrdinalIgnoreCase) ||
+             friendlyName.Contains("Virtual Audio", StringComparison.OrdinalIgnoreCase));
+
+        private MMDevice? GetBestActiveRenderDevice()
+        {
+            var defaultDevice = string.IsNullOrWhiteSpace(_deviceId)
+                ? AudioDeviceMonitor.Instance.GetDefaultRenderDevice()
+                : AudioDeviceMonitor.Instance.GetDeviceById(_deviceId) ?? AudioDeviceMonitor.Instance.GetDefaultRenderDevice();
+
+            try
+            {
+                bool defaultIsVirtual = IsVirtualAudioDevice(defaultDevice?.FriendlyName);
+                if (defaultDevice != null && !defaultIsVirtual && defaultDevice.AudioMeterInformation.MasterPeakValue > 0.003f)
+                    return defaultDevice;
+
+                using var enumerator = new MMDeviceEnumerator();
+                MMDevice? bestPhysical = null;
+                float bestPhysicalPeak = 0.003f;
+                MMDevice? bestAny = null;
+                float bestAnyPeak = 0.003f;
+
+                foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                {
+                    try
+                    {
+                        float peak = dev.AudioMeterInformation.MasterPeakValue;
+                        bool isVirtual = IsVirtualAudioDevice(dev.FriendlyName);
+                        bool used = false;
+
+                        if (!isVirtual && peak > bestPhysicalPeak)
+                        {
+                            bestPhysical?.Dispose();
+                            bestPhysical = dev;
+                            bestPhysicalPeak = peak;
+                            used = true;
+                        }
+                        else if (peak > bestAnyPeak)
+                        {
+                            bestAny?.Dispose();
+                            bestAny = dev;
+                            bestAnyPeak = peak;
+                            used = true;
+                        }
+
+                        if (!used)
+                            dev.Dispose();
+                    }
+                    catch
+                    {
+                        dev.Dispose();
+                    }
+                }
+
+                if (bestPhysical != null)
+                {
+                    bestAny?.Dispose();
+                    Logger.Info($"Visualizer bound to physical master output: {bestPhysical.FriendlyName}");
+                    defaultDevice?.Dispose();
+                    return bestPhysical;
+                }
+
+                if (defaultDevice != null && defaultDevice.AudioMeterInformation.MasterPeakValue > 0.003f)
+                {
+                    bestAny?.Dispose();
+                    return defaultDevice;
+                }
+
+                if (bestAny != null)
+                {
+                    Logger.Info($"Visualizer auto-switched to active audio device: {bestAny.FriendlyName}");
+                    defaultDevice?.Dispose();
+                    return bestAny;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to scan active audio endpoints; falling back to default device.");
+            }
+
+            return defaultDevice;
+        }
+
         public void Start()
         {
             if (_isRunning)
@@ -211,13 +304,10 @@ namespace FluentFlyoutWPF.Classes
 
             try
             {
-                // Explicitly bind to the current default render endpoint.
-                // Using the parameterless capture can throw transient COM errors when the default endpoint is
-                // reconfiguring (e.g. Bluetooth earbuds disconnect/reconnect around lock/unlock).
+                // Explicitly bind to the active render endpoint (prefers physical master output
+                // on SteelSeries Sonar systems so Media, Gaming, Aux & Chat all animate seamlessly).
                 _renderDevice?.Dispose();
-                _renderDevice = string.IsNullOrWhiteSpace(_deviceId)
-                     ? AudioDeviceMonitor.Instance.GetDefaultRenderDevice()
-                     : AudioDeviceMonitor.Instance.GetDeviceById(_deviceId) ?? AudioDeviceMonitor.Instance.GetDefaultRenderDevice();
+                _renderDevice = GetBestActiveRenderDevice();
 
                 if (_renderDevice == null)
                 {
@@ -227,11 +317,18 @@ namespace FluentFlyoutWPF.Classes
                 _capture = new WasapiLoopbackCapture(_renderDevice);
                 _capture.DataAvailable += OnDataAvailable;
                 _capture.RecordingStopped += OnRecordingStopped;
-                _capture.StartRecording();
-                _isRunning = true;
-                _lastDataAvailableUtc = DateTime.UtcNow;
 
-                // automatic update timer in case audio data is not updated
+                _lastDataAvailableUtc = DateTime.UtcNow;
+                _lastAudibleSignalUtc = DateTime.UtcNow;
+
+                // Initialize timers BEFORE StartRecording so initial DataAvailable callbacks never hit null fields
+                _autoChannelSwitchTimer?.Stop();
+                _autoChannelSwitchTimer?.Dispose();
+                _autoChannelSwitchTimer = new(750) { AutoReset = true };
+                _autoChannelSwitchTimer.Elapsed += (_, _) => CheckAndAutoSwitchActiveChannel();
+
+                _captureWatchdog?.Stop();
+                _captureWatchdog?.Dispose();
                 _captureWatchdog = new(500)
                 {
                     AutoReset = false
@@ -246,11 +343,11 @@ namespace FluentFlyoutWPF.Classes
                         }
                         UpdateBitmap();
 
-                        if (!SettingsManager.Current.TaskbarVisualizerBaseline || SettingsManager.Current.TaskbarVisualizerBaselineAutoHide) // if baseline is enabled and autohide is off, condition is false
+                        if (!SettingsManager.Current.TaskbarVisualizerBaseline || SettingsManager.Current.TaskbarVisualizerBaselineAutoHide)
                             SettingsManager.Current.TaskbarVisualizerHasContent = false;
 
-                        // If we stop receiving loopback callbacks entirely (common after lock/unlock + device changes),
-                        // the timer fires once and then never again. Use it as a recovery trigger.
+                        Interlocked.Exchange(ref _lastGlobalAudibleTicks, 0);
+
                         var silenceFor = DateTime.UtcNow - _lastDataAvailableUtc;
                         if (silenceFor > TimeSpan.FromSeconds(2))
                         {
@@ -258,9 +355,29 @@ namespace FluentFlyoutWPF.Classes
                         }
                     }
                 };
+
+                _isRunning = true;
+                _capture.StartRecording();
+                _autoChannelSwitchTimer.Start();
             }
             catch (Exception ex)
             {
+                _isRunning = false;
+                if (_capture != null)
+                {
+                    _capture.DataAvailable -= OnDataAvailable;
+                    _capture.RecordingStopped -= OnRecordingStopped;
+                    _capture.Dispose();
+                    _capture = null;
+                }
+                _renderDevice?.Dispose();
+                _renderDevice = null;
+                _captureWatchdog?.Stop();
+                _captureWatchdog?.Dispose();
+                _captureWatchdog = null;
+                _autoChannelSwitchTimer?.Stop();
+                _autoChannelSwitchTimer?.Dispose();
+                _autoChannelSwitchTimer = null;
                 Logger.Error(ex, "Failed to start visualizer");
             }
         }
@@ -284,20 +401,124 @@ namespace FluentFlyoutWPF.Classes
             _captureWatchdog?.Stop();
             _captureWatchdog?.Dispose();
             _captureWatchdog = null;
+
+            _autoChannelSwitchTimer?.Stop();
+            _autoChannelSwitchTimer?.Dispose();
+            _autoChannelSwitchTimer = null;
+
+            Interlocked.Exchange(ref _lastGlobalAudibleTicks, 0);
+        }
+
+        private void CheckAndAutoSwitchActiveChannel()
+        {
+            if (!_isRunning || _restartInProgress == 1)
+                return;
+
+            try
+            {
+                string currentId = _renderDevice?.ID ?? string.Empty;
+                bool currentIsVirtual = IsVirtualAudioDevice(_renderDevice?.FriendlyName);
+                float currentPeak = 0f;
+                try
+                {
+                    if (_renderDevice != null)
+                        currentPeak = _renderDevice.AudioMeterInformation.MasterPeakValue;
+                }
+                catch { }
+
+                if (currentPeak > 0.002f)
+                {
+                    _lastAudibleSignalUtc = DateTime.UtcNow;
+                    Interlocked.Exchange(ref _lastGlobalAudibleTicks, DateTime.UtcNow.Ticks);
+                }
+
+                // Self-heal if WASAPI stopped delivering callbacks while audio is actually active
+                bool callbacksStalled = (DateTime.UtcNow - _lastDataAvailableUtc).TotalSeconds > 2.5;
+                if (callbacksStalled && currentPeak > 0.003f)
+                {
+                    RequestRestart("callbacks stalled during active playback");
+                    return;
+                }
+
+                // Avoid aggressive switching unless stuck on a virtual sub-channel, callbacks stalled, or silent >= 1.2s
+                if (!currentIsVirtual && !callbacksStalled && (DateTime.UtcNow - _lastAudibleSignalUtc).TotalSeconds < 1.2)
+                    return;
+
+                using var enumerator = new MMDeviceEnumerator();
+                string? activePhysicalId = null;
+                string? activePhysicalName = null;
+                float bestPhysicalPeak = 0.003f;
+
+                string? activeAnyId = null;
+                string? activeAnyName = null;
+                float bestAnyPeak = Math.Max(0.004f, currentPeak * 2.5f);
+
+                foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                {
+                    try
+                    {
+                        float peak = dev.AudioMeterInformation.MasterPeakValue;
+                        if (peak > 0.002f)
+                            Interlocked.Exchange(ref _lastGlobalAudibleTicks, DateTime.UtcNow.Ticks);
+
+                        if (dev.ID != currentId)
+                        {
+                            if (!IsVirtualAudioDevice(dev.FriendlyName) && peak > bestPhysicalPeak)
+                            {
+                                bestPhysicalPeak = peak;
+                                activePhysicalId = dev.ID;
+                                activePhysicalName = dev.FriendlyName;
+                            }
+                            else if (peak > bestAnyPeak)
+                            {
+                                bestAnyPeak = peak;
+                                activeAnyId = dev.ID;
+                                activeAnyName = dev.FriendlyName;
+                            }
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        dev.Dispose();
+                    }
+                }
+
+                string? targetId = activePhysicalId ?? activeAnyId;
+                string? targetName = activePhysicalId != null ? activePhysicalName : activeAnyName;
+                if (!string.IsNullOrEmpty(targetId))
+                {
+                    _deviceId = targetId;
+                    RequestRestart($"auto-switch to active channel: {targetName}");
+                }
+                else if (callbacksStalled && bestAnyPeak > 0.003f)
+                {
+                    RequestRestart("callbacks stalled with active audio endpoint");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex, "Auto-channel check skipped due to transient audio enumeration error.");
+            }
         }
 
         private void OnDataAvailable(object? sender, WaveInEventArgs e)
         {
-            if (!_isRunning || e.BytesRecorded == 0)
+            var capture = _capture;
+            var bars = _barValues;
+            if (!_isRunning || capture == null || bars == null || e.BytesRecorded == 0)
                 return;
 
             _lastDataAvailableUtc = DateTime.UtcNow;
 
-            _captureWatchdog.Stop();
-            _captureWatchdog.Start();
+            _captureWatchdog?.Stop();
+            _captureWatchdog?.Start();
 
-            int bytesPerSample = _capture!.WaveFormat.BitsPerSample / 8;
+            int bytesPerSample = capture.WaveFormat.BitsPerSample / 8;
+            if (bytesPerSample <= 0)
+                return;
             int samplesRecorded = e.BytesRecorded / bytesPerSample;
+            float maxAbsSample = 0f;
 
             for (int i = 0; i < samplesRecorded; i++)
             {
@@ -310,6 +531,9 @@ namespace FluentFlyoutWPF.Classes
                 {
                     sampleValue = BitConverter.ToInt16(e.Buffer, i * 2) / 32768f;
                 }
+
+                float absVal = Math.Abs(sampleValue);
+                if (absVal > maxAbsSample) maxAbsSample = absVal;
 
                 _fftBuffer[_fftPos].X = (float)(sampleValue * FastFourierTransform.HammingWindow(_fftPos, _fftLength));
                 _fftBuffer[_fftPos].Y = 0;
@@ -343,9 +567,10 @@ namespace FluentFlyoutWPF.Classes
 
                 // check if bars are all zero, if so set has content to false to disable hover effect
                 bool allZero = true;
-                for (int j = 0; j < BarCount; j++)
+                int barLen = Math.Min(BarCount, bars.Length);
+                for (int j = 0; j < barLen; j++)
                 {
-                    if (_barValues[j] > 0.01f)
+                    if (bars[j] > 0.01f)
                     {
                         allZero = false;
                         break;
@@ -358,13 +583,28 @@ namespace FluentFlyoutWPF.Classes
                 else
                     SettingsManager.Current.TaskbarVisualizerHasContent = false;
             }
+
+            if (maxAbsSample > 0.0012f)
+            {
+                _lastAudibleSignalUtc = DateTime.UtcNow;
+                Interlocked.Exchange(ref _lastGlobalAudibleTicks, DateTime.UtcNow.Ticks);
+            }
         }
 
         private void ProcessFftData()
         {
+            var capture = _capture;
+            var bars = _barValues;
+            if (capture == null || bars == null)
+                return;
+
+            int count = Math.Min(BarCount, bars.Length);
+            if (count <= 0)
+                return;
+
             FastFourierTransform.FFT(true, (int)Math.Log(_fftLength, 2.0), _fftBuffer);
 
-            int sampleRate = _capture.WaveFormat.SampleRate;
+            int sampleRate = capture.WaveFormat.SampleRate;
             double frequencyPerBin = (double)sampleRate / _fftLength;
 
             double minFreq = 40;   // Hz
@@ -374,12 +614,12 @@ namespace FluentFlyoutWPF.Classes
             float minDb = (SettingsManager.Current.TaskbarVisualizerAudioSensitivity * -10f) - 30f;
             float maxDb = (SettingsManager.Current.TaskbarVisualizerAudioPeakLevel * 10f) - 30f;
 
-            float[] currentBars = new float[BarCount];
+            float[] currentBars = new float[count];
 
-            for (int i = 0; i < BarCount; i++)
+            for (int i = 0; i < count; i++)
             {
-                double startFreq = minFreq * Math.Pow(maxFreq / minFreq, (double)i / BarCount);
-                double endFreq = minFreq * Math.Pow(maxFreq / minFreq, (double)(i + 1) / BarCount);
+                double startFreq = minFreq * Math.Pow(maxFreq / minFreq, (double)i / count);
+                double endFreq = minFreq * Math.Pow(maxFreq / minFreq, (double)(i + 1) / count);
 
                 int startBin = (int)(startFreq / frequencyPerBin);
                 int endBin = (int)(endFreq / frequencyPerBin);
@@ -397,7 +637,7 @@ namespace FluentFlyoutWPF.Classes
                         maxAmplitude = amplitude;
                 }
 
-                float progress = (float)i / BarCount;
+                float progress = (float)i / count;
                 float linearBoost = 1.0f + (progress * 75.0f);
                 maxAmplitude *= linearBoost;
 
@@ -411,20 +651,20 @@ namespace FluentFlyoutWPF.Classes
                 currentBars[i] = intensity;
             }
 
-            for (int i = 0; i < BarCount; i++)
+            for (int i = 0; i < count; i++)
             {
-                if (currentBars[i] > _barValues[i])
+                if (currentBars[i] > bars[i])
                 {
                     // Jump up quickly
-                    _barValues[i] = currentBars[i];
+                    bars[i] = currentBars[i];
                 }
                 else
                 {
                     // Fall down slowly
-                    //_barValues[i] = (_barValues[i] * 0.9f) + (currentBars[i] * 0.1f);
-                    _barValues[i] = (_barValues[i] * 0.8f) + (currentBars[i] * 0.2f);
-                    //_barValues[i] = (_barValues[i] * 0.7f) + (currentBars[i] * 0.3f); // could be options for smoothening
-                    //_barValues[i] = (_barValues[i] * 0.6f) + (currentBars[i] * 0.4f);
+                    //bars[i] = (bars[i] * 0.9f) + (currentBars[i] * 0.1f);
+                    bars[i] = (bars[i] * 0.8f) + (currentBars[i] * 0.2f);
+                    //bars[i] = (bars[i] * 0.7f) + (currentBars[i] * 0.3f); // could be options for smoothening
+                    //bars[i] = (bars[i] * 0.6f) + (currentBars[i] * 0.4f);
                 }
             }
         }
@@ -496,11 +736,16 @@ namespace FluentFlyoutWPF.Classes
             const float aa = 1.25f;
             float invAA = 1f / aa;
 
-            for (int i = 0; i < BarCount; i++)
+            var bars = _barValues;
+            if (bars == null)
+                return;
+            int count = Math.Min(BarCount, bars.Length);
+
+            for (int i = 0; i < count; i++)
             {
                 int barX = offsetX + i * (barWidth + BarSpacing);
 
-                int barHeight = GetBarHeight(_barValues[i], barBaseline);
+                int barHeight = GetBarHeight(bars[i], barBaseline);
 
                 if (barHeight <= 0)
                     continue;

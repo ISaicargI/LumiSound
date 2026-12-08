@@ -172,7 +172,7 @@ public partial class HomePage : Page
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "https://apps.microsoft.com/detail/9N45NSM4TNBP",
+                FileName = FluentFlyoutWPF.Classes.AppBranding.ReleasesUrl,
                 UseShellExecute = true
             });
         }
@@ -200,7 +200,7 @@ public partial class HomePage : Page
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = "https://github.com/unchihugo/FluentFlyout/issues/new/choose",
+                FileName = FluentFlyoutWPF.Classes.AppBranding.IssuesUrl,
                 UseShellExecute = true
             });
         }

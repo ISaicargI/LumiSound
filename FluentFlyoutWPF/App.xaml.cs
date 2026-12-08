@@ -17,7 +17,7 @@ namespace FluentFlyoutWPF;
 /// </summary>
 public partial class App : Application
 {
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         // log unhandled exceptions before crashing
         AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
@@ -35,7 +35,7 @@ public partial class App : Application
         ApplicationThemeManager.Changed += (_, _) =>
             Dispatcher.InvokeAsync(RefreshAcrylic, DispatcherPriority.Background);
 
-        await ExperimentsService.GetExperimentsAsync();
+        _ = Task.Run(ExperimentsService.GetExperimentsAsync);
 
         base.OnStartup(e);
     }

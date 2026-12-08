@@ -1,49 +1,25 @@
-## Privacy Policy
+# Política de Privacidad — LumiSound
 
-*Last updated: June 21, 2026*
+*Última actualización: Diciembre 2026*
 
-_We have updated our February 27, 2026 Privacy Policy to include information on how we collect and process new anonymous usage data, and how Cloudflare may collect additional data automatically._
+**LumiSound** (fork comunitario de FluentFlyout mantenido por Alan Vázquez Cruz / `ISaicargI`) está diseñado bajo el principio de privacidad local y transparencia total.
 
-This Privacy Policy describes how your personal information is handled in FluentFlyout.
+## 1. Datos personales y telemetría
+- **Cero recolección de datos personales:** LumiSound no solicita cuentas, correos, nombres ni identificadores de usuario.
+- **Cero telemetría ni analíticas:** se desactivaron las llamadas a servidores de experimentos/telemetría. La aplicación no envía estadísticas de uso ni diagnósticos a terceros.
 
-### 1. Information We Collect
-FluentFlyout does not collect, store, or process any personally identifiable information (PII) such as your name, email address, or precise location. As a background utility application, it does not require any user-specific information to function. 
+## 2. Conexiones de red realizadas por la aplicación
+LumiSound solo realiza conexiones en los siguientes casos concretos:
+1. **Conexiones locales (`127.0.0.1`):**
+   - **YouTube Music Desktop API (`http://127.0.0.1:26538`)**: para leer/controlar la cola, modo repetición y aleatorio cuando el usuario usa YTM Desktop localmente.
+   - **SteelSeries GG / Sonar (`https://127.0.0.1:<puerto>` / `http://127.0.0.1:<puerto>`)**: únicamente si SteelSeries GG está instalado en el equipo, para consultar y cambiar la salida física de los canales Sonar.
+2. **Búsquedas iniciadas manualmente por el usuario:**
+   - Al escribir una consulta y presionar Enter en el buscador de la Central de Audio, se envía únicamente el texto buscado a YouTube Music (`music.youtube.com/youtubei/v1/search`) o al catálogo público de iTunes (`itunes.apple.com/search`) según el modo elegido.
+3. **Comprobación de actualizaciones (GitHub Releases):**
+   - Consulta pública en modo lectura a `https://api.github.com/repos/ISaicargI/LumiSound/releases/latest` para avisar si existe una versión nueva.
 
-To help us understand how the application is used, improve performance and add features users like, we collect basic, anonymous usage data (see Section 2).
+## 3. Almacenamiento local
+- Todas las preferencias (tema, color de Lumi, fuente fijada, filtros de apps) y registros de errores (`NLog`) se guardan exclusivamente en tu computadora.
 
-Additionally, the platform through which you install the app (Microsoft Store) may collect certain technical and usage information automatically (see Section 3).
-
-FluentFlyout's website is hosted on Cloudflare Pages (https://fluentflyout.com). Cloudflare may collect additional network and HTTP traffic data automatically (see Section 4).
-
-### 2. Telemetry and Usage Data
-FluentFlyout collects limited, anonymous telemetry to help us maintain, optimize and improve the application.
-
-* **What we collect:** This data may include basic information about application events (such as whether a specific feature was enabled, or whether onboarding was successful).
-* **Anonymity:** This data is entirely anonymous. It does not contain any personal identifiers, names, locations, or network addresses such as IP. We cannot use this data to identify you or link it to any specific individual.
-* **Purpose:** We use this information solely to identify bugs, understand which features are most valuable to our users, and guide future development.
-* **Opt-out:** You can opt out of this anonymous data collection at any time by going to the FluentFlyout Settings menu and disabling "Anonymous Usage Data" under System.
-
-### 3. Microsoft Store Analytics & Windows Diagnostics
-Depending on your installation method and Windows settings, Microsoft may automatically collect certain diagnostic and usage data:
-
-*   **Microsoft Store Version:** If you installed FluentFlyout from the Microsoft Store, Microsoft collects standard analytics, including app acquisitions (downloads), active usage sessions, and hardware configuration (e.g., OS version, device type).
-*   **App Health:** Microsoft automatically collects "Health" data, such as crash reports, hang reports, and performance metrics (e.g., memory usage). This data is provided to the developer in an anonymous, aggregated format to help improve the application.
-*   **Windows Diagnostic Data:** For both the Store and MSIX (GitHub) versions, Windows may collect information about how the app performs if you have enabled "Diagnostic data" in your Windows Privacy Settings.
-
-For more information on what Microsoft collects, please refer to the [Microsoft Privacy Statement](https://privacy.microsoft.com/en-us/privacystatement).
-
-### 4. Cloudflare Data Collection
-FluentFlyout's website is hosted on Cloudflare Pages. Cloudflare may automatically collect network metadata and HTTP traffic, primarily consisting of IP addresses, device interaction, and server activity data. Cloudflare uses this data to route traffic, protect against malicious attacks (such as DDoS), and measure web analytics.
-
-No tracking or fingerprinting: Cloudflare does not use tracking or cookies to collect usage metrics, and our website does not store or collect anything.
-
-For more information on what Cloudflare collects, please refer to [Cloudflare's Privacy Policy](https://www.cloudflare.com/privacypolicy/).
-
-### 5. Third-Party Services
-We use Cloudflare Analytics Engine to securely collect the anonymous usage data described in Section 2. No personal data is shared with this service. They do not monetize, sell, or use your data to build advertising profiles.
-
-### 6. Data Security
-The anonymous usage data collected by the application is transmitted securely over HTTPS. Because we do not collect or store any personal information, there are no databases of personal user data to secure. We rely on the security of the Microsoft Store, Cloudflare and GitHub for the safe distribution of the application binaries.
-
-### 7. Changes to This Privacy Policy
-We reserve the right to update this Privacy Policy at any time. Any changes will be reflected in the updated version available in the app’s repository.
+## 4. Código abierto verificable
+Todo el comportamiento de red descrito arriba puede auditarse directamente en el código fuente público bajo licencia **GNU GPL v3**: https://github.com/ISaicargI/LumiSound.

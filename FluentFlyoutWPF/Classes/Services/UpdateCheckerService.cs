@@ -1,20 +1,29 @@
 // Copyright (c) 2024-2026 The FluentFlyout Authors
+// Copyright (c) 2026 Alan Vázquez Cruz (Saicarg)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using FluentFlyoutWPF.Classes.Clients;
 using NLog;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
 namespace FluentFlyoutWPF.Classes.Services;
 
 /// <summary>
-/// Handles checking for application updates from the API
+/// Handles checking for application updates from the fork's GitHub Releases API
 /// </summary>
 public static class UpdateCheckerService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-    private const string ApiEndpoint = "newest-version";
+    private static readonly HttpClient _http = CreateHttpClient();
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(4500) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"{AppBranding.AppName}/1.0 (+{AppBranding.RepoUrl})");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return client;
+    }
 
     /// <summary>
     /// Result of an update check
@@ -42,15 +51,28 @@ public static class UpdateCheckerService
 
         try
         {
-            var response = await FluentFlyoutApiClient.GetStringAsync(ApiEndpoint);
-            var json = JsonDocument.Parse(response);
+            using var resp = await _http.GetAsync(AppBranding.ReleasesApiUrl);
+            if (resp.StatusCode == HttpStatusCode.NotFound)
+            {
+                result.Success = false;
+                result.IsUpdateAvailable = false;
+                return result;
+            }
+            resp.EnsureSuccessStatusCode();
 
-            result.NewestVersion = json.RootElement.GetProperty("version").GetString() ?? string.Empty;
-            result.UpdateUrl = json.RootElement.GetProperty("url").GetString() ?? string.Empty;
-            result.Success = true;
+            string response = await resp.Content.ReadAsStringAsync();
+            using var json = JsonDocument.Parse(response);
+
+            result.NewestVersion = json.RootElement.TryGetProperty("tag_name", out var tagProp)
+                ? (tagProp.GetString() ?? string.Empty)
+                : string.Empty;
+            result.UpdateUrl = json.RootElement.TryGetProperty("html_url", out var urlProp)
+                ? (urlProp.GetString() ?? AppBranding.ReleasesUrl)
+                : AppBranding.ReleasesUrl;
+            result.Success = !string.IsNullOrWhiteSpace(result.NewestVersion);
 
             // Compare versions
-            result.IsUpdateAvailable = currentVersion != "debug" && IsNewerVersion(currentVersion, result.NewestVersion);
+            result.IsUpdateAvailable = result.Success && currentVersion != "debug" && IsNewerVersion(currentVersion, result.NewestVersion);
 
             Logger.Info($"Update check complete. Current: {currentVersion}, Newest: {result.NewestVersion}, Update available: {result.IsUpdateAvailable}");
         }

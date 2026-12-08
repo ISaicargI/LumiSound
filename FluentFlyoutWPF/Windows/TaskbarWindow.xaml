@@ -16,11 +16,23 @@
         TextOptions.TextRenderingMode="ClearType" TextOptions.TextFormattingMode="Ideal"
         FontFamily="{Binding FontFamily}"
         FlowDirection="{Binding FlowDirection}"
-        Loaded="Window_Loaded" Visibility="Collapsed" d:Visibility="Visible"
+        Loaded="Window_Loaded" Visibility="Visible" d:Visibility="Visible"
         xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
 		d:DataContext="{d:DesignInstance viewModels:UserSettings}">
-    <Canvas Name="WidgetCanvas" Background="Transparent">
-		<controls:TaskbarVisualizerControl x:Name="TaskbarVisualizer" Margin="0,1,0,0" />
-        <controls:TaskbarWidgetControl x:Name="Widget" />
+    <Canvas Name="WidgetCanvas" Background="Transparent" Opacity="0.25" MouseEnter="WidgetCanvas_MouseEnter" MouseLeave="WidgetCanvas_MouseLeave">
+        <Border x:Name="UnifiedPillBackdrop"
+                CornerRadius="8"
+                Background="#D9202022"
+                BorderThickness="0"
+                ClipToBounds="True"
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
+            <Grid VerticalAlignment="Bottom" Height="2.5">
+                <Border x:Name="UnifiedProgressTrack" Background="#24FFFFFF" />
+                <Border x:Name="UnifiedProgressFill" Width="0" HorizontalAlignment="Left" Background="#22D3EE" CornerRadius="0,1.5,1.5,0" />
+            </Grid>
+        </Border>
+		<controls:TaskbarVisualizerControl x:Name="TaskbarVisualizer" Margin="0,1,0,0" Panel.ZIndex="1" />
+        <controls:TaskbarWidgetControl x:Name="Widget" Panel.ZIndex="1" />
     </Canvas>
 </Window>

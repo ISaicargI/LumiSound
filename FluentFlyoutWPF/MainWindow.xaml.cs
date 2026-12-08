@@ -45,7 +45,10 @@ public partial class MainWindow : MicaWindow
     private CancellationTokenSource cts; // to close the flyout after a certain time
     private long _lastFlyoutTime = 0;
 
-    public readonly WindowsMediaController.MediaManager mediaManager = new();
+    public WindowsMediaController.MediaManager mediaManager { get; private set; } = new();
+    private DispatcherTimer? _smtcWatchdogTimer;
+    private int _smtcSyncInFlight;
+    private DateTime _lastSmtcSyncUtc = DateTime.MinValue;
 
     // for detecting changes in settings (lazy way)
     private int _position = SettingsManager.Current.Position;
@@ -161,7 +164,7 @@ public partial class MainWindow : MicaWindow
             RegistryKey? key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
             string? executablePath = Environment.ProcessPath;
             if (key != null && executablePath != null)
-                key.SetValue("FluentFlyout", executablePath);
+                key.SetValue("FluentFlyout", $"\"{executablePath}\"");
         }
 
         // display tray icon if enabled
@@ -185,6 +188,8 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+
+        StartSmtcWatchdogAndEvents();
 
         InitializeHeadsetControls();
 
@@ -338,6 +343,19 @@ public partial class MainWindow : MicaWindow
 
         var focused = mediaManager.GetFocusedSession();
         if (focused != null && validSessions.Any(s => s.Id == focused.Id))
+        {
+            var focusedStatus = focused.ControlSession?.GetPlaybackInfo()?.PlaybackStatus;
+            if (focusedStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                return focused;
+        }
+
+        // Prioritize any actively playing session (e.g. Spotify / YouTube Music playing while another tab is paused)
+        var playing = validSessions.FirstOrDefault(s =>
+            s.ControlSession?.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+        if (playing != null)
+            return playing;
+
+        if (focused != null && validSessions.Any(s => s.Id == focused.Id))
             return focused;
 
         return validSessions.FirstOrDefault();
@@ -430,6 +448,9 @@ public partial class MainWindow : MicaWindow
         {
             if (GetActiveMediaSession() is { } activeSession)
             {
+                if (YtMusicApiBridge.TryBringSessionWindowToFront(activeSession.Id))
+                    return true;
+
                 var mediaProperties = TryGetMediaProperties(activeSession.ControlSession);
                 return await Task.Run(() => MediaPlayerData.TryActivateMediaPlayer(activeSession.Id, mediaProperties?.Title));
             }
@@ -740,6 +761,133 @@ public partial class MainWindow : MicaWindow
         UpdateTaskbarPlaybackProgress(activeSession);
     }
 
+    private void StartSmtcWatchdogAndEvents()
+    {
+        _smtcWatchdogTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(3)
+        };
+        _smtcWatchdogTimer.Tick += (_, _) =>
+        {
+            if (_isCleaningUp) return;
+            if (mediaManager.CurrentMediaSessions.Count == 0 && Visualizer.IsAudioAudible)
+                _ = EnsureMediaSessionsSyncedAsync();
+        };
+        _smtcWatchdogTimer.Start();
+
+        try
+        {
+            SystemEvents.SessionSwitch += MainWindow_OnSessionSwitch;
+            SystemEvents.PowerModeChanged += MainWindow_OnPowerModeChanged;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to register SystemEvents for SMTC watchdog");
+        }
+    }
+
+    private void StopSmtcWatchdogAndEvents()
+    {
+        if (_smtcWatchdogTimer != null)
+        {
+            _smtcWatchdogTimer.Stop();
+            _smtcWatchdogTimer = null;
+        }
+
+        try
+        {
+            SystemEvents.SessionSwitch -= MainWindow_OnSessionSwitch;
+            SystemEvents.PowerModeChanged -= MainWindow_OnPowerModeChanged;
+        }
+        catch { }
+    }
+
+    private void MainWindow_OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionUnlock || e.Reason == SessionSwitchReason.SessionLogon)
+            _ = EnsureMediaSessionsSyncedAsync(forceCheck: true);
+    }
+
+    private void MainWindow_OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+            _ = EnsureMediaSessionsSyncedAsync(forceCheck: true);
+    }
+
+    public async Task EnsureMediaSessionsSyncedAsync(bool forceCheck = false)
+    {
+        if (_isCleaningUp) return;
+        if (!forceCheck && (DateTime.UtcNow - _lastSmtcSyncUtc).TotalSeconds < 2.5) return;
+        if (Interlocked.CompareExchange(ref _smtcSyncInFlight, 1, 0) != 0) return;
+
+        try
+        {
+            _lastSmtcSyncUtc = DateTime.UtcNow;
+
+            var winRtManager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            var winRtSessions = winRtManager?.GetSessions();
+            if (winRtSessions == null || winRtSessions.Count == 0) return;
+
+            var trackedIds = mediaManager.CurrentMediaSessions.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool hasMissing = winRtSessions.Any(s =>
+                !string.IsNullOrWhiteSpace(s.SourceAppUserModelId) && !trackedIds.Contains(s.SourceAppUserModelId));
+
+            if (!hasMissing && mediaManager.CurrentMediaSessions.Count > 0) return;
+
+            Logger.Info($"SMTC resync triggered (tracked={mediaManager.CurrentMediaSessions.Count}, winrt={winRtSessions.Count})");
+            mediaManager.ForceUpdate();
+            await Task.Delay(180);
+
+            trackedIds = mediaManager.CurrentMediaSessions.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool stillMissing = winRtSessions.Any(s =>
+                !string.IsNullOrWhiteSpace(s.SourceAppUserModelId) && !trackedIds.Contains(s.SourceAppUserModelId));
+
+            if (stillMissing || mediaManager.CurrentMediaSessions.Count == 0)
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (_isCleaningUp) return;
+                    RecreateMediaManager();
+                });
+                await Task.Delay(180);
+            }
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (_isCleaningUp) return;
+                UpdateTaskbar();
+                SourcesHubWindow.RefreshIfOpen();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "EnsureMediaSessionsSyncedAsync failed");
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _smtcSyncInFlight, 0);
+        }
+    }
+
+    private void RecreateMediaManager()
+    {
+        Logger.Info("Recreating WindowsMediaController.MediaManager to recover lost SMTC sessions");
+        var old = mediaManager;
+        old.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
+        old.OnAnyPlaybackStateChanged -= CurrentSession_OnPlaybackStateChanged;
+        old.OnAnyTimelinePropertyChanged -= MediaManager_OnAnyTimelinePropertyChanged;
+        old.OnAnySessionClosed -= MediaManager_OnAnySessionClosed;
+        try { old.Dispose(); } catch { }
+
+        var next = new WindowsMediaController.MediaManager();
+        next.OnAnyMediaPropertyChanged += MediaManager_OnAnyMediaPropertyChanged;
+        next.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
+        next.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
+        next.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+        mediaManager = next;
+        mediaManager.Start();
+    }
+
     private void UpdateTaskbarPlaybackProgress(MediaSession? mediaSession = null)
     {
         var session = mediaSession ?? GetActiveMediaSession();
@@ -773,7 +921,7 @@ public partial class MainWindow : MicaWindow
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://github.com/unchihugo/FluentFlyout/issues/new/choose",
+            FileName = AppBranding.IssuesUrl,
             UseShellExecute = true
         });
     }
@@ -782,7 +930,7 @@ public partial class MainWindow : MicaWindow
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://github.com/unchihugo/FluentFlyout",
+            FileName = AppBranding.RepoUrl,
             UseShellExecute = true
         });
     }
@@ -816,6 +964,37 @@ public partial class MainWindow : MicaWindow
         Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
 #endif     
         pauseOtherMediaSessionsIfNeeded(mediaSession);
+
+        // Smart handover between pinned/multiple sources:
+        // If the currently pinned session is paused while another valid session is playing,
+        // or a different valid session starts playing while the pinned one is paused, release the pin.
+        string currentPinned = SettingsManager.Current.PinnedSessionId;
+        if (!string.IsNullOrEmpty(currentPinned))
+        {
+            var status = playbackInfo?.PlaybackStatus ?? mediaSession.ControlSession?.GetPlaybackInfo()?.PlaybackStatus;
+            var allowed = mediaManager.CurrentMediaSessions.Values.Where(IsSessionAllowed).ToList();
+            if (mediaSession.Id == currentPinned &&
+                (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused ||
+                 status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped))
+            {
+                if (allowed.Any(s => s.Id != currentPinned &&
+                    s.ControlSession?.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing))
+                {
+                    SettingsManager.Current.PinnedSessionId = string.Empty;
+                }
+            }
+            else if (mediaSession.Id != currentPinned &&
+                     status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing &&
+                     IsSessionAllowed(mediaSession))
+            {
+                var pinnedSession = allowed.FirstOrDefault(s => s.Id == currentPinned);
+                var pinnedStatus = pinnedSession?.ControlSession?.GetPlaybackInfo()?.PlaybackStatus;
+                if (pinnedSession == null || pinnedStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                {
+                    SettingsManager.Current.PinnedSessionId = string.Empty;
+                }
+            }
+        }
 
         var focusedSession = GetActiveMediaSession();
         if (focusedSession == null)
@@ -1243,25 +1422,34 @@ public partial class MainWindow : MicaWindow
                 ControlBack.IsEnabled = ControlForward.IsEnabled = mediaProperties.Controls.IsNextEnabled;
                 ControlBack.Opacity = ControlForward.Opacity = mediaProperties.Controls.IsNextEnabled ? 1 : 0.35;
 
+                bool isYtm = YtMusicApiBridge.IsYtMusicSession(mediaSession.Id);
+
                 if (SettingsManager.Current.RepeatEnabled && !SettingsManager.Current.CompactLayout)
                 {
                     ControlRepeat.Visibility = Visibility.Visible;
-                    ControlRepeat.IsEnabled = mediaProperties.Controls.IsRepeatEnabled;
-                    ControlRepeat.Opacity = mediaProperties.Controls.IsRepeatEnabled ? 1 : 0.35;
-                    if (mediaProperties.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
+                    bool canRepeat = mediaProperties.Controls.IsRepeatEnabled || isYtm;
+                    ControlRepeat.IsEnabled = canRepeat;
+                    ControlRepeat.Opacity = canRepeat ? 1 : 0.35;
+                    if (!isYtm)
                     {
-                        SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAll24;
-                        SymbolRepeat.Opacity = 1;
-                    }
-                    else if (mediaProperties.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
-                    {
-                        SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeat124;
-                        SymbolRepeat.Opacity = 1;
-                    }
-                    else if (mediaProperties.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
-                    {
-                        SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
-                        SymbolRepeat.Opacity = 0.5;
+                        if (mediaProperties.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
+                        {
+                            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAll24;
+                            SymbolRepeat.Opacity = 1;
+                            SymbolRepeat.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+                        }
+                        else if (mediaProperties.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
+                        {
+                            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeat124;
+                            SymbolRepeat.Opacity = 1;
+                            SymbolRepeat.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+                        }
+                        else
+                        {
+                            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
+                            SymbolRepeat.Opacity = 0.55;
+                            SymbolRepeat.ClearValue(ForegroundProperty);
+                        }
                     }
                 }
                 else ControlRepeat.Visibility = Visibility.Collapsed;
@@ -1270,20 +1458,31 @@ public partial class MainWindow : MicaWindow
                 if (SettingsManager.Current.ShuffleEnabled && !SettingsManager.Current.CompactLayout)
                 {
                     ControlShuffle.Visibility = Visibility.Visible;
-                    ControlShuffle.IsEnabled = mediaProperties.Controls.IsShuffleEnabled;
-                    ControlShuffle.Opacity = mediaProperties.Controls.IsShuffleEnabled ? 1 : 0.35;
-                    if (mediaProperties.IsShuffleActive == true)
+                    bool canShuffle = mediaProperties.Controls.IsShuffleEnabled || isYtm;
+                    ControlShuffle.IsEnabled = canShuffle;
+                    ControlShuffle.Opacity = canShuffle ? 1 : 0.35;
+                    if (!isYtm)
                     {
-                        SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffle24;
-                        SymbolShuffle.Opacity = 1;
-                    }
-                    else
-                    {
-                        SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
-                        SymbolShuffle.Opacity = 0.5;
+                        if (mediaProperties.IsShuffleActive == true)
+                        {
+                            SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffle24;
+                            SymbolShuffle.Opacity = 1;
+                            SymbolShuffle.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+                        }
+                        else
+                        {
+                            SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
+                            SymbolShuffle.Opacity = 0.55;
+                            SymbolShuffle.ClearValue(ForegroundProperty);
+                        }
                     }
                 }
                 else ControlShuffle.Visibility = Visibility.Collapsed;
+
+                if (isYtm && !SettingsManager.Current.CompactLayout)
+                {
+                    _ = SyncYtMusicRepeatShuffleUiAsync();
+                }
 
 
                 if (SettingsManager.Current.PlayerInfoEnabled && !SettingsManager.Current.CompactLayout)
@@ -1483,10 +1682,78 @@ public partial class MainWindow : MicaWindow
         _ = TrySkipNextAsync();
     }
 
+    private async Task SyncYtMusicRepeatShuffleUiAsync()
+    {
+        try
+        {
+            var repeatTask = YtMusicApiBridge.GetRepeatModeAsync();
+            var shuffleTask = YtMusicApiBridge.GetShuffleStateAsync();
+            await Task.WhenAll(repeatTask, shuffleTask);
+
+            string? mode = repeatTask.Result;
+            bool? shuf = shuffleTask.Result;
+
+            Dispatcher.Invoke(() =>
+            {
+                ApplyYtMusicRepeatIcon(mode);
+                if (shuf.HasValue)
+                    ApplyYtMusicShuffleIcon(shuf.Value);
+            });
+        }
+        catch { }
+    }
+
+    private void ApplyYtMusicRepeatIcon(string? mode)
+    {
+        if (string.Equals(mode, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAll24;
+            SymbolRepeat.Opacity = 1;
+            SymbolRepeat.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+        }
+        else if (string.Equals(mode, "ONE", StringComparison.OrdinalIgnoreCase))
+        {
+            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeat124;
+            SymbolRepeat.Opacity = 1;
+            SymbolRepeat.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+        }
+        else
+        {
+            SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
+            SymbolRepeat.Opacity = 0.65;
+            SymbolRepeat.ClearValue(ForegroundProperty);
+        }
+    }
+
+    private void ApplyYtMusicShuffleIcon(bool active)
+    {
+        if (active)
+        {
+            SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffle24;
+            SymbolShuffle.Opacity = 1;
+            SymbolShuffle.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+        }
+        else
+        {
+            SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
+            SymbolShuffle.Opacity = 0.65;
+            SymbolShuffle.ClearValue(ForegroundProperty);
+        }
+    }
+
     private async void Repeat_Click(object sender, RoutedEventArgs e)
     {
         var activeSession = GetActiveMediaSession();
         if (activeSession == null) return;
+
+        if (YtMusicApiBridge.IsYtMusicSession(activeSession.Id))
+        {
+            string? newMode = await YtMusicApiBridge.SwitchRepeatAsync();
+            Dispatcher.Invoke(() => ApplyYtMusicRepeatIcon(newMode));
+            return;
+        }
+
+        if (activeSession.ControlSession == null) return;
 
         if (activeSession.ControlSession.GetPlaybackInfo().AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
         {
@@ -1509,6 +1776,15 @@ public partial class MainWindow : MicaWindow
     {
         var activeSession = GetActiveMediaSession();
         if (activeSession == null) return;
+
+        if (YtMusicApiBridge.IsYtMusicSession(activeSession.Id))
+        {
+            bool? newState = await YtMusicApiBridge.ToggleShuffleAsync();
+            Dispatcher.Invoke(() => ApplyYtMusicShuffleIcon(newState ?? true));
+            return;
+        }
+
+        if (activeSession.ControlSession == null) return;
 
         if (activeSession.ControlSession.GetPlaybackInfo().IsShuffleActive == true)
         {
@@ -1628,6 +1904,7 @@ public partial class MainWindow : MicaWindow
             _displayRefreshTimer.Tick -= DisplayRefreshTimer_Tick;
 
             // unsubscribe from events
+            StopSmtcWatchdogAndEvents();
             mediaManager.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
             mediaManager.OnAnyPlaybackStateChanged -= CurrentSession_OnPlaybackStateChanged;
             mediaManager.OnAnyTimelinePropertyChanged -= MediaManager_OnAnyTimelinePropertyChanged;
@@ -2039,8 +2316,8 @@ public partial class MainWindow : MicaWindow
             Logger.Error(ex, "Failed to initialize license");
         }
 
-        // Add the experiments loading here
-        await ExperimentsService.GetExperimentsAsync();
+        // Load experiments asynchronously so remote HTTP latency never stalls TaskbarWindow startup
+        _ = Task.Run(ExperimentsService.GetExperimentsAsync);
 
         BitmapHelper.GetDominantColors(1);
         volumeMixerWindow = new VolumeMixerWindow();

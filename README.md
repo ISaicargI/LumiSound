@@ -1,142 +1,72 @@
 <p align="center">
-	<picture>
-		<source width="65%" alt="fluentflyout-title" media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/daa2969f-8ad2-4832-8253-26133a50c921" />
-		<source width="65%" alt="fluentflyout-title" media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/3e75e514-b9a6-40e3-b170-af9d29a82bb4" />
-		<img width="65%" alt="fluentflyout-title" src="https://github.com/user-attachments/assets/daa2969f-8ad2-4832-8253-26133a50c921">
-	</picture>
+  <img src="docs/lumisound-banner.png" alt="LumiSound" width="760" />
 </p>
 
-<p align="center">
-	<img alt="GitHub Release" src="https://img.shields.io/github/v/release/unchihugo/FluentFlyout">
-	<img alt="Static Badge" src="https://img.shields.io/badge/downloads-500k%2B-blue?color=limegreen">
-	<a href="https://hosted.weblate.org/engage/fluentflyout/"><img src="https://hosted.weblate.org/widget/fluentflyout/svg-badge.svg" alt="Translation status"/></a>
-	<img alt="GitHub contributors" src="https://img.shields.io/github/contributors-anon/unchihugo/fluentflyout?labelColor=midnightblue&color=goldenrod">
-</p>
-<p align="center">
-  <strong>English</strong> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.zh.md">简体中文</a> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.nl.md">Nederlands</a> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.tr.md">Türkçe</a> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.ru.md">Русский</a> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.kr.md">한국어</a> | <a href="https://github.com/unchihugo/FluentFlyout/blob/master/README.vi.md">Tiếng Việt</a>
-</p>
+# LumiSound
+
+**Central de Audio, Mezclador por App y Control Multimedia para Windows 11**  
+*Desarrollado por **Alan Vázquez Cruz (`ISaicargI`)** — Fork comunitario independiente basado en [FluentFlyout](https://github.com/unchihugo/FluentFlyout) por Hugo Li (`unchihugo`), bajo licencia **GNU GPL v3**.*
 
 ---
-FluentFlyout is the modern Flyout app for Windows, built with Fluent 2 Design principles.  
-The UI seemingly blends in with Windows 11, providing you an uninterrupted, clean, and native-like experience when controlling your media, lock keys, and more.  
 
-FluentFlyout features smooth animations, blends with your system's color themes and includes a suite of personalization settings while providing media controls, information and more in nice and modern looking popup flyouts.
+## ¿Qué es LumiSound?
 
-<a href="https://apps.microsoft.com/detail/9n45nsm4tnbp?referrer=appbadge&cid=GitHub_README&mode=direct">
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
-</a>
+**LumiSound** toma la base abierta de FluentFlyout y la amplía con una **Central de Audio todo-en-uno** de estética oscura (**Obsidian + Cyan**), diseñada para controlar múltiples fuentes multimedia, el mezclador de volumen por aplicación, el micrófono y el ruteo de salidas de audio desde la barra de tareas sin cambiar de ventana.
 
-<img alt="FluentFlyoutHero-Cinemascope" src="https://github.com/user-attachments/assets/a7c7e2db-e21b-4435-9acc-0b2c5f38eb7d" />
+### Novedades de LumiSound frente a FluentFlyout base
+- **Central de Audio (Multimedia | Mezclador):** panel unificado sobre el widget de la barra de tareas con diseño Obsidian (`#161618`) y acento Cyan (`#22D3EE`).
+- **Mezclador de audio integrado (reemplazo ligero de EarTrumpet):**
+  - Control de volumen maestro y por aplicación agrupado por proceso, sin sesiones fantasma duplicadas.
+  - Botón **`[⇄]`** para mover cualquier aplicación a otro canal o salida de audio usando el ruteo persistente nativo de Windows.
+  - Cambio rápido de dispositivo de salida predeterminado en 1 clic.
+- **Control rápido de micrófono (`DataFlow.Capture`):** botón de silencio rápido en el footer (indicador rojo cuando está muteado) + control de ganancia y selector de micrófono en el Mezclador.
+- **Búsqueda y cola rápida de YouTube Music Desktop:** búsqueda en vivo (YTM / Spotify / Amazon), botón `+` para añadir a la fila y vista desplegable de la cola para saltar o quitar canciones.
+- **Integración opcional automática con SteelSeries Sonar:** si SteelSeries GG/Sonar está instalado y activo, permite cambiar la salida física (`Headphones`, monitor, bocinas) de cada canal (`MEDIOS`, `JUEGOS`, `AUX`, `CHAT`) directamente desde LumiSound. En equipos sin Sonar, la app funciona de forma 100% universal sin mostrar controles innecesarios.
+- **Lumi (mascota Kitsune chibi original):** zorrito chibi anime 100% vectorial, reactivo al audio WASAPI, con 12 colores y audífonos opcionales.
+- **Cero telemetría:** no contacta servidores privados ni recopila analíticas. Consulta [PRIVACY-POLICY.md](PRIVACY-POLICY.md).
 
-## Features ✨
-- **Audio flyout: Displays Cover, Title, Artist and media controls**
-- **"Up Next" flyout: shows what's next when a song ends**
-- **Lock Keys flyout: displays the status of lock keys at a glance**
-- **Taskbar widget: shows media info directly on the Windows taskbar**
-- Native Windows-like design
-- Uses Fluent 2 components
-- Utilises Windows Mica blur
-- Supports Light and Dark mode
-- Matches your device color theme
-- Smooth animations
-- Customizable flyout positions
-- Includes Repeat All, Repeat One and Shuffle
-- Sits unobtrusively in system tray
+---
 
-<p align="center">
-    <a href="https://www.windowscentral.com/microsoft/windows-11/microsoft-is-too-busy-with-ai-to-fix-windows-11s-design-so-developers-stepped-up"><img height="40px" alt="Windows Central" src="https://cdn.mos.cms.futurecdn.net/pJbSHFPBawZknTYBZnj9tS-970-80.jpg.webp"></a>
-    &nbsp;&nbsp;&nbsp;
-    <a href="https://www.neowin.net/news/this-free-unofficial-app-promises-big-list-of-modern-windows-11-fluent-customization-options/"><img height="40px" alt="Neowin" src="https://upload.wikimedia.org/wikipedia/en/1/11/Neowin_Logo_1.png"></a>
-</p>
-<p align="center">
-  <em>"Windows 11 may have just gained another must-have app."</em> — <strong><a href="https://www.windowscentral.com/microsoft/windows-11/microsoft-is-too-busy-with-ai-to-fix-windows-11s-design-so-developers-stepped-up">Windows Central</a></strong><br>
-  <em>"Does a better job than what Microsoft officially offers."</em> — <strong><a href="https://www.neowin.net/news/this-free-unofficial-app-promises-big-list-of-modern-windows-11-fluent-customization-options/">Neowin</a></strong>
-</p>
+## Descarga e instalación
 
-## Taskbar widget ⏯️
-<div align="center">
-	<img height="440px" width="auto" src="https://github.com/user-attachments/assets/43963c54-e2d8-4b93-9842-482e12b2c592" />
-</div>
+1. Ve a la sección de **[Releases](https://github.com/ISaicargI/LumiSound/releases)** y descarga `LumiSound-vX.Y.Z-win-x64-portable.zip`.
+2. Verifica opcionalmente el archivo `SHA256SUMS.txt` generado automáticamente por GitHub Actions:
+   ```powershell
+   Get-FileHash .\LumiSound-v1.0.0-win-x64-portable.zip -Algorithm SHA256
+   ```
+3. Extrae la carpeta y ejecuta `FluentFlyout.exe`.
 
-<details close>
-<summary>Video showcase</summary>
-	
-https://github.com/user-attachments/assets/bfc7666f-1d59-4cbf-8d15-3855671cb147
+> **Nota sobre Windows SmartScreen:** Al ser un proyecto independiente de código abierto sin certificado comercial de pago, Windows puede mostrar una advertencia inicial (*"Windows protegió su PC"*). Todos los binarios oficiales se compilan directamente desde este repositorio público mediante **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) para total transparencia.
 
-</details>
+---
 
-## Flyouts and more 🎵
-<div align="center">
-	<img height="205px" width="auto" src="https://github.com/user-attachments/assets/4dab1c12-594a-4785-bddc-0da1783bf1c8"> <img height="205px" src="https://github.com/user-attachments/assets/b4306026-b274-418b-a39e-78877e7610a7"> 	<img height="190px" src="https://github.com/user-attachments/assets/39de69fe-54c8-4b22-880c-7f0370b8dd9c"> <img height="190px" src="https://github.com/user-attachments/assets/a25adb0e-963a-49a5-8abb-d9a288c2ad9a"> <img height="190px" src="https://github.com/user-attachments/assets/2de44e7b-7e6c-4575-bf3b-0be2f741c994">
-</div>
-<details open>
-<summary>v2.0 screenshots</summary>
-<div align="center">
-	<img height="220px" width="auto" src="https://github.com/user-attachments/assets/e45592d5-8576-4d6a-8679-56baacccd585"> <img height="220px" width="auto" src="https://github.com/user-attachments/assets/ff2fcfab-8e24-48cf-9bdf-d35252eb3e67">
-</div>
-</details>
+## Compilar desde el código fuente
 
-## How to install 📥
-### Using Microsoft Store (recommended)
-<a href="https://apps.microsoft.com/detail/9n45nsm4tnbp?referrer=appbadge&cid=GitHub_README_2&mode=direct">
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="300"/>
-</a>
-  
-(Find other download options on our [download page](https://fluentflyout.com/download/))
+Requisitos: **Windows 11 (x64)** y **.NET 10 SDK**.
 
-### Using the manual installer
-1. Go to our website's [download page](https://fluentflyout.com/download/)
-2. Download the manual installer *(GitHub release (x64))*
-3. Run the installer (**FluentFlyout_Installer.bat**) and follow the instructions. If you prefer to install without the installer, follow the instructions in the **"Using .msixbundle installer"** section below.
+```powershell
+dotnet build ".\FluentFlyoutWPF\FluentFlyout.csproj" -c Release -p:Platform=x64
+```
 
-### Using .msixbundle installer
-1. Find and download the **"*.cer"** file
-2. Open the certificate and press **"Install Certificate..."**
-3. On the Certificate Import Wizard, select **"Local Machine"**, press **"Next"** and grant Admin Access
-4. Select **"Place all certificates in the following store"**, then **"Browse..."**, choose **"Trusted Root Certification Authorities"** and **"OK"**
-5. Finally, press **"Next"** and then **"Finish"**. It might ask you to confirm, press **Yes**
-6. Download the **"*.msixbundle"** file
-7. The App Installer will pop up, press **"Install"**, or **"Update"** if you've installed FluentFlyout before
+---
 
-## Contributing 💖
-Please feel free to contribute in any way you can! Check out [CONTRIBUTING.md](https://github.com/unchihugo/FluentFlyout/blob/master/.github/CONTRIBUTING.md) to get started.
-If you want to help with translations, please visit our [Weblate page](https://hosted.weblate.org/engage/fluentflyout/).
+## Apoya el proyecto (Donaciones voluntarias)
 
-### Translation Status
-<a href="https://hosted.weblate.org/engage/fluentflyout/">
-<img src="https://hosted.weblate.org/widget/fluentflyout/multi-auto.svg" alt="Translation status" />
-</a>
+**LumiSound es 100% gratuito, de código abierto (GPL v3) y sin funciones bloqueadas tras pagos.**  
+Si te ahorra tiempo o te gusta el proyecto, puedes apoyar su mantenimiento de forma totalmente voluntaria:
 
-### Thanks to our amazing team of contributors!
-<a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
-</a>
+- **GitHub Sponsors:** https://github.com/sponsors/ISaicargI
+- **Ko-fi:** https://ko-fi.com/isaicargi
 
-## Sustainability & The Microsoft Store 💰
-FluentFlyout is and always will be free and open-source. You can download the latest builds from the [Releases](https://github.com/unchihugo/FluentFlyout/releases/latest) tab or compile the project yourself to access the full feature set without restrictions.
+> Las donaciones apoyan únicamente el desarrollo y mantenimiento de este fork por **Alan Vázquez Cruz (`ISaicargI`)**. También te invitamos a conocer y apoyar el proyecto original **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)** de Hugo Li (`unchihugo`).
 
-Maintaining a project of this scale takes time and effort. To support ongoing development, the Microsoft Store version offers a convenient way to install the app and includes a few optional features unlockable via a small payment (€2.99, varies by region).
+---
 
-- **Microsoft Store version:** provides automatic background updates and one-click installation. A small set of features is unlocked with a one-time purchase to help fund development.
-- **GitHub version:** Completely free, fully featured, and open-source. The only trade-off is that updates and installation must be done manually.
+## Licencia y créditos
 
-Thank you for your support and understanding!
+- **Licencia:** [GNU General Public License v3.0 (GPL-3.0-or-later)](LICENSE).
+- **Proyecto base:** [FluentFlyout](https://github.com/unchihugo/FluentFlyout) — Copyright (C) 2024–2026 Hugo Li y colaboradores de FluentFlyout.
+- **Fork LumiSound:** Copyright (C) 2026 Alan Vázquez Cruz (`ISaicargI`).
 
-## Credits 🙌
-- [Hugo Li](https://unchihugo.github.io) - Original Developer, Microsoft Store Publisher, CN & NL Translations
-- [LiAuTraver](https://github.com/LiAuTraver) - Code Contributor (app theme switcher)
-- [AksharDP](https://github.com/AksharDP) - Code Contributor (media seekbar & duration)
-- [Hykerisme](https://github.com/Hykerisme) - CN Translation
-- [nopeless](https://github.com/nopeless) - Code Contributor (QoL features)
-- All our amazing contributors! Check the full list on our [GitHub Contributors page](https://github.com/unchihugo/FluentFlyout/graphs/contributors?all=1)
-
-### Dependencies
-- [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)
-- [Dubya.WindowsMediaController](https://github.com/DubyaDude/WindowsMediaController)
-- [MicaWPF](https://github.com/Simnico99/MicaWPF)
-- [Microsoft.Toolkit.Uwp.Notifications](https://github.com/CommunityToolkit/WindowsCommunityToolkit)
-- [NAudio](https://github.com/naudio/NAudio)
-- [NLog](https://nlog-project.org/)
-- [System.Drawing.Common](https://dot.net/)
-- [unchihugo.WPF-UI](https://github.com/unchihugo/wpfui)
-- [WPF-UI-Tray](https://github.com/lepoco/wpfui)
+### Aviso de marcas de terceros
+LumiSound es un proyecto independiente de código abierto. No está afiliado, patrocinado ni respaldado por el proyecto oficial FluentFlyout, Microsoft, Google / YouTube Music, Spotify, Amazon ni SteelSeries. Todas las marcas mencionadas pertenecen a sus respectivos propietarios y se citan únicamente con fines de compatibilidad.

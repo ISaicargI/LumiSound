@@ -46,6 +46,13 @@ public partial class TaskbarWindow : Window
 
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
+    private readonly DispatcherTimer _hoverLeaveTimer;
+    private readonly DispatcherTimer _unifiedProgressTimer;
+    private double _lastTaskbarTopDip = 1032;
+    private double _lastPillLeftDip = 8;
+    private string _lastRegionSignature = string.Empty;
+    private string _lastUiTrackSignature = string.Empty;
+    private int _autoplayTickCounter;
 
     public TaskbarWindow()
     {
@@ -55,6 +62,24 @@ public partial class TaskbarWindow : Window
 
         // Set DataContext for bindings
         DataContext = SettingsManager.Current;
+        _mainWindow = Application.Current.MainWindow as MainWindow;
+
+        // 500ms leave delay + 200ms fade to 0.25 (exact match to Windhawk taskbar-tray-show-on-hover)
+        _hoverLeaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _hoverLeaveTimer.Tick += (_, _) =>
+        {
+            _hoverLeaveTimer.Stop();
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(0.25, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }
+            };
+            WidgetCanvas.BeginAnimation(UIElement.OpacityProperty, anim);
+        };
+
+        // Live 400ms progress bar across the unified floating pill
+        _unifiedProgressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _unifiedProgressTimer.Tick += (_, _) => RefreshUnifiedProgressBar();
+        _unifiedProgressTimer.Start();
 
         _timer = new DispatcherTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(1500); // slow auto-update for display changes
@@ -238,6 +263,12 @@ public partial class TaskbarWindow : Window
 
     private void UpdateWindowRegion(IntPtr windowHandle, params Rect[] rects)
     {
+        string regionSig = string.Join("|", rects.Select(r => r == Rect.Empty
+            ? "E"
+            : $"{(int)Math.Round(r.Left)},{(int)Math.Round(r.Top)},{(int)Math.Round(r.Right)},{(int)Math.Round(r.Bottom)}"));
+        if (regionSig == _lastRegionSignature)
+            return;
+
         IntPtr rgn = CreateRectRgn(0, 0, 0, 0);
         foreach (var r in rects)
         {
@@ -267,6 +298,7 @@ public partial class TaskbarWindow : Window
             Logger.Error($"Taskbar Widget error during SetWindowRgn.");
             goto on_error;
         }
+        _lastRegionSignature = regionSig;
 
         // Simple debugging to display the window region:
 #if false
@@ -444,7 +476,37 @@ on_error:
             var wRect = PositionWidget(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
             var vRect = PositionVisualizer(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
 
-            UpdateWindowRegion(taskbarWindowHandle, wRect, vRect);
+            // Unified floating pill: exact 1:1 mirror of DockLike right tray (floating, borderless, 8px corner radius)
+            bool hasW = !wRect.IsEmpty && wRect.Width > 0 && wRect.Height > 0;
+            bool hasV = !vRect.IsEmpty && vRect.Width > 0 && vRect.Height > 0 && SettingsManager.Current.TaskbarVisualizerHasContent;
+            if (hasW || hasV)
+            {
+                Rect unified = hasW && hasV ? Rect.Union(wRect, vRect) : (hasW ? wRect : vRect);
+                double padLeft = 4.0 * dpiScale;
+                double padRight = 6.0 * dpiScale;
+                double pillHeight = Math.Min(taskbarHeight - 8.0 * dpiScale, 38.0 * dpiScale);
+                double uLeft = Math.Max(8.0 * dpiScale, unified.Left - padLeft);
+                double uTop = Math.Max(2.0 * dpiScale, (taskbarHeight - pillHeight) / 2.0);
+                double uWidth = Math.Max(40.0 * dpiScale, (unified.Right + padRight) - uLeft);
+                double uHeight = pillHeight;
+
+                _lastPillLeftDip = (taskbarRect.Left + uLeft) / dpiScale;
+                _lastTaskbarTopDip = taskbarRect.Top / dpiScale;
+
+                Canvas.SetLeft(UnifiedPillBackdrop, uLeft / dpiScale);
+                Canvas.SetTop(UnifiedPillBackdrop, uTop / dpiScale);
+                UnifiedPillBackdrop.Width = uWidth / dpiScale;
+                UnifiedPillBackdrop.Height = uHeight / dpiScale;
+                UnifiedPillBackdrop.Visibility = Visibility.Visible;
+
+                RefreshUnifiedProgressBar();
+                UpdateWindowRegion(taskbarWindowHandle, new Rect(uLeft, uTop, uWidth, uHeight), Rect.Empty);
+            }
+            else
+            {
+                UnifiedPillBackdrop.Visibility = Visibility.Collapsed;
+                UpdateWindowRegion(taskbarWindowHandle, wRect, vRect);
+            }
 
             _lastSelectedMonitor = SettingsManager.Current.TaskbarWidgetSelectedMonitor;
         }
@@ -500,7 +562,7 @@ on_error:
         switch (SettingsManager.Current.TaskbarWidgetPosition)
         {
             case 0: // near start (left for horizontal, top for vertical)
-                primaryPos = 20;
+                primaryPos = (int)(12 * dpiScale);
 
                 if (SettingsManager.Current.TaskbarVisualizerEnabled && SettingsManager.Current.TaskbarVisualizerPosition == 0)
                     primaryPos += (int)(TaskbarVisualizer.Width * dpiScale) + 4;
@@ -776,8 +838,13 @@ on_error:
         // Delegate UI update to widget control
         Widget.UpdateUi(title, artist, icon, playbackStatus, playbackControls, mediaPlayerIcon);
 
-        // Update position after UI change
-        Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
+        // Update position only when track metadata changes or backdrop isn't visible yet (prevents play/pause flicker)
+        string uiSig = $"{title}\u001F{artist}";
+        if (uiSig != _lastUiTrackSignature || UnifiedPillBackdrop.Visibility != Visibility.Visible)
+        {
+            _lastUiTrackSignature = uiSig;
+            Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
+        }
 
         // Don't re-show a widget that auto-hide has hidden: updates for paused/closed sessions
         // (e.g. another, filtered-out app being paused) must not make it flash up again
@@ -930,10 +997,100 @@ on_error:
         return GetTaskbarXamlElementRect(taskbarHandle, ref _taskbarFrameElement, "TaskbarFrame");
     }
 
+    public void ToggleSourcesHub()
+    {
+        if (_mainWindow == null) return;
+        Dispatcher.Invoke(() =>
+        {
+            FluentFlyoutWPF.Windows.SourcesHubWindow.Toggle(_mainWindow, _lastPillLeftDip, _lastTaskbarTopDip);
+        });
+    }
+
+    private void RefreshUnifiedProgressBar()
+    {
+        try
+        {
+            if (UnifiedPillBackdrop.Visibility != Visibility.Visible || UnifiedPillBackdrop.Width <= 0)
+            {
+                UnifiedProgressFill.Width = 0;
+                return;
+            }
+
+            var session = _mainWindow?.GetActiveMediaSession();
+            if (++_autoplayTickCounter >= 7)
+            {
+                _autoplayTickCounter = 0;
+                if (YtMusicApiBridge.IsYtMusicSession(session?.Id))
+                    _ = YtMusicApiBridge.CheckAndContinueYtMusicAutoplayAsync();
+            }
+
+            var ctrl = session?.ControlSession;
+            if (ctrl == null)
+            {
+                UnifiedProgressFill.Width = 0;
+                return;
+            }
+
+            var timeline = ctrl.GetTimelineProperties();
+            if (timeline == null)
+            {
+                UnifiedProgressFill.Width = 0;
+                return;
+            }
+
+            double maxSec = timeline.MaxSeekTime > timeline.StartTime
+                ? (timeline.MaxSeekTime - timeline.StartTime).TotalSeconds
+                : (timeline.EndTime - timeline.StartTime).TotalSeconds;
+
+            if (maxSec <= 0.5)
+            {
+                UnifiedProgressFill.Width = 0;
+                return;
+            }
+
+            bool isPlaying = ctrl.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            double posSec = (timeline.Position - timeline.StartTime).TotalSeconds;
+
+            if (isPlaying && timeline.LastUpdatedTime != default)
+            {
+                TimeSpan utcDiff = DateTimeOffset.UtcNow - timeline.LastUpdatedTime.ToUniversalTime();
+                TimeSpan localDiff = DateTime.Now - timeline.LastUpdatedTime.DateTime;
+                double delta = Math.Abs(utcDiff.TotalMinutes) < 30 ? utcDiff.TotalSeconds : localDiff.TotalSeconds;
+                if (delta > 0 && delta < maxSec)
+                    posSec += delta;
+            }
+
+            double ratio = Math.Clamp(posSec / maxSec, 0.0, 1.0);
+            UnifiedProgressFill.Width = UnifiedPillBackdrop.Width * ratio;
+        }
+        catch
+        {
+            UnifiedProgressFill.Width = 0;
+        }
+    }
+
+    private void WidgetCanvas_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        _hoverLeaveTimer.Stop();
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(1.0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+        };
+        WidgetCanvas.BeginAnimation(UIElement.OpacityProperty, anim);
+    }
+
+    private void WidgetCanvas_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        _hoverLeaveTimer.Stop();
+        _hoverLeaveTimer.Start();
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _isClosing = true;
         _timer.Stop();
+        _hoverLeaveTimer.Stop();
+        _unifiedProgressTimer.Stop();
         _autoHideTimer?.Stop();
         _autoHideTimer = null;
         Widget.StopPlaybackProgress();

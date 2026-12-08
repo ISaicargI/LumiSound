@@ -63,6 +63,9 @@ public partial class TaskbarWidgetControl : UserControl
 
     private string _actualTitle = string.Empty;
     private string _actualArtist = string.Empty;
+    private string _lastCoverTrackKey = string.Empty;
+    private int _lastCoverImageHash;
+    private bool _lastShowPlayerIcon;
     private string _songInfoTooltip = string.Empty;
     private float? _appVolume;
 
@@ -276,7 +279,7 @@ public partial class TaskbarWidgetControl : UserControl
         bool hasProgress = _timelineDuration > TimeSpan.Zero;
         bool presentationChanged = mode != _lastSeekbarMode;
         _lastSeekbarMode = mode;
-        bool showBottomLine = mode == 1 && !_isVertical;
+        bool showBottomLine = (mode == 0 || mode == 1) && !_isVertical;
         MainStackPanel.Margin = new Thickness(4, showBottomLine ? -2 : 0, -100, 0);
 
         SongArtistContainer.Visibility = !_isSmallTaskbar && !_isVertical && !string.IsNullOrEmpty(_actualArtist)
@@ -442,82 +445,85 @@ public partial class TaskbarWidgetControl : UserControl
     private void Grid_MouseEnter(object sender, MouseEventArgs e)
     {
         if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
-
         RefreshAppVolumeTooltip();
 
-        SolidColorBrush targetBackgroundBrush;
-        // hover effects with animations, hard-coded colors because I can't find the resource brushes
-        WindowsThemeDetector.GetWindowsTheme(out _, out var systemTheme);
-        bool isDark = systemTheme == WindowsThemeDetector.ThemeMode.Dark;
+        TopBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(95, 255, 255, 255)) { Opacity = 0.28 };
 
-        if (isDark)
-        { // dark mode
-            targetBackgroundBrush = new SolidColorBrush(Color.FromArgb(197, 255, 255, 255)) { Opacity = 0.075 };
-            TopBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(93, 255, 255, 255)) { Opacity = 0.25 };
-        }
-        else
-        { // light mode
-            targetBackgroundBrush = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)) { Opacity = 0.6 };
-            TopBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(93, 255, 255, 255)) { Opacity = 1 };
-        }
-
-        // Animate background
-        var backgroundAnimation = new ColorAnimation
-        {
-            To = targetBackgroundBrush.Color,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        var backgroundOpacityAnimation = new DoubleAnimation
-        {
-            To = targetBackgroundBrush.Opacity,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        // rare case where background is not a SolidColorBrush after SetupWindow
         if (MainBorder.Background is not SolidColorBrush)
         {
-            MainBorder.Background = new SolidColorBrush(Colors.Transparent);
-            MainBorder.Background.Opacity = 0;
+            MainBorder.Background = new SolidColorBrush(Colors.Transparent) { Opacity = 0 };
         }
 
-        MainBorder.Background.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
-        MainBorder.Background.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
+        var bgColorAnim = new ColorAnimation
+        {
+            To = Color.FromArgb(200, 255, 255, 255),
+            Duration = TimeSpan.FromMilliseconds(180),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        var bgOpAnim = new DoubleAnimation
+        {
+            To = 0.085,
+            Duration = TimeSpan.FromMilliseconds(180),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        var imgOpAnim = new DoubleAnimation
+        {
+            To = 0.38,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        MainBorder.Background.BeginAnimation(SolidColorBrush.ColorProperty, bgColorAnim);
+        MainBorder.Background.BeginAnimation(SolidColorBrush.OpacityProperty, bgOpAnim);
+        BackgroundImage.BeginAnimation(UIElement.OpacityProperty, imgOpAnim);
     }
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
-
-        // Animate back to transparent
-        var backgroundAnimation = new ColorAnimation
+        var bgColorAnim = new ColorAnimation
         {
             To = Colors.Transparent,
             Duration = TimeSpan.FromMilliseconds(200),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
         };
-
-        var backgroundOpacityAnimation = new DoubleAnimation
+        var bgOpAnim = new DoubleAnimation
         {
             To = 0,
             Duration = TimeSpan.FromMilliseconds(200),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
         };
+        var imgOpAnim = new DoubleAnimation
+        {
+            To = 0.18,
+            Duration = TimeSpan.FromMilliseconds(220),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+        };
 
-        MainBorder.Background?.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
-        MainBorder.Background?.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
-
+        MainBorder.Background?.BeginAnimation(SolidColorBrush.ColorProperty, bgColorAnim);
+        MainBorder.Background?.BeginAnimation(SolidColorBrush.OpacityProperty, bgOpAnim);
+        BackgroundImage.BeginAnimation(UIElement.OpacityProperty, imgOpAnim);
         TopBorder.BorderBrush = Brushes.Transparent;
+    }
+
+    private void MainBorder_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // QoL: Middle-click on mini player instantly mutes/unmutes ONLY the active media app!
+        if (e.ChangedButton == MouseButton.Middle && _mainWindow != null)
+        {
+            if (_mainWindow.GetActiveMediaSession() is { } activeSession)
+            {
+                FluentFlyoutWPF.Classes.Utils.YtMusicApiBridge.SetSessionAudioVolume(activeSession.Id, null, toggleMute: true);
+            }
+            e.Handled = true;
+        }
     }
 
     private void Grid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_mainWindow == null) return;
 
-        // toggle main flyout when clicked
-        _mainWindow.ShowMediaFlyout(toggleMode: true, forceShow: true, withVolume: true);
+        // Open ONLY the all-in-one Multi-Source Hub above the left pill (no redundant right popup)
+        _mainWindow.taskbarWindow?.ToggleSourcesHub();
     }
 
     private void MainBorder_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -795,11 +801,12 @@ public partial class TaskbarWidgetControl : UserControl
                 SongArtist.Text = string.Empty;
                 SongInfoStackPanel.Visibility = Visibility.Collapsed;
                 SongInfoStackPanel.ToolTip = string.Empty;
-                SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
-                SongImagePlaceholder.Visibility = Visibility.Visible;
+                SongImagePlaceholder.Visibility = Visibility.Collapsed;
+                AmongUsWalker.ReactToAudio = true;
+                AmongUsWalker.Visibility = Visibility.Visible;
                 _songCover.Source = null;
                 BackgroundImage.Source = null;
-                SongImageBorder.Margin = new Thickness(0, 0, 0, -3); // align music note better when no cover
+                SongImageBorder.Margin = new Thickness(0, 0, 0, 0);
 
                 MainBorder.Background = new SolidColorBrush(Colors.Transparent);
                 MainBorder.Background.Opacity = 0;
@@ -883,8 +890,14 @@ public partial class TaskbarWidgetControl : UserControl
             SongImagePlaceholder.Foreground = brush;
             UpdateCoverProgressColor();
 
+            string trackKey = $"{newTitle}\u001F{newArtist}";
+            bool trackChanged = trackKey != _lastCoverTrackKey;
+            int coverHash = ComputeFastBitmapHash(icon);
+            bool coverChanged = coverHash != _lastCoverImageHash;
+
             if (icon != null)
             {
+                AmongUsWalker.Visibility = Visibility.Collapsed;
                 if (_isPaused && SettingsManager.Current.TaskbarWidgetShowPauseOverlay)
                 { // show pause icon overlay
                     SongImagePlaceholder.Symbol = SymbolRegular.Pause24;
@@ -896,24 +909,34 @@ public partial class TaskbarWidgetControl : UserControl
                     SongImagePlaceholder.Visibility = Visibility.Collapsed;
                     SongImage.Opacity = 1;
                 }
-                _songCover.Source = icon;
-                BackgroundImage.Source = icon;
+                if (trackChanged || coverChanged || _songCover.Source == null)
+                {
+                    _songCover.Source = icon;
+                    BackgroundImage.Source = icon;
+                }
                 SongImageBorder.Margin = new Thickness(0, 0, 0, 0); // align image better when cover is present
             }
             else
             {
-                SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
-                SongImagePlaceholder.Visibility = Visibility.Visible;
+                SongImagePlaceholder.Visibility = Visibility.Collapsed;
+                AmongUsWalker.ReactToAudio = true;
+                AmongUsWalker.Visibility = Visibility.Visible;
                 _songCover.Source = null;
                 BackgroundImage.Source = null;
+                SongImageBorder.Margin = new Thickness(0, 0, 0, 0);
             }
 
             bool showMediaPlayerIcon = SettingsManager.Current.TaskbarWidgetShowMediaPlayerIcon
-                && icon != null
                 && mediaPlayerIcon != null;
-            MediaPlayerIconImage.Source = showMediaPlayerIcon ? mediaPlayerIcon : null;
-            MediaPlayerIconImage.Visibility = showMediaPlayerIcon ? Visibility.Visible : Visibility.Collapsed;
-            UpdateAlbumArtCutoutMask(showMediaPlayerIcon);
+            if (trackChanged || coverChanged || showMediaPlayerIcon != _lastShowPlayerIcon || (showMediaPlayerIcon && MediaPlayerIconImage.Source == null))
+            {
+                MediaPlayerIconImage.Source = showMediaPlayerIcon ? mediaPlayerIcon : null;
+                MediaPlayerIconImage.Visibility = showMediaPlayerIcon ? Visibility.Visible : Visibility.Collapsed;
+                UpdateAlbumArtCutoutMask(showMediaPlayerIcon);
+            }
+            _lastCoverTrackKey = trackKey;
+            _lastCoverImageHash = icon != null ? coverHash : 0;
+            _lastShowPlayerIcon = showMediaPlayerIcon;
 
             SongTitle.Visibility = Visibility.Visible;
             SongArtistContainer.Visibility = !_isSmallTaskbar && !_isVertical && !string.IsNullOrEmpty(_actualArtist)
@@ -931,6 +954,40 @@ public partial class TaskbarWidgetControl : UserControl
 
             Visibility = Visibility.Visible;
         });
+    }
+
+    private static int ComputeFastBitmapHash(BitmapImage? bmp)
+    {
+        if (bmp == null) return 0;
+        try
+        {
+            int pw = bmp.PixelWidth;
+            int ph = bmp.PixelHeight;
+            if (pw <= 0 || ph <= 0) return bmp.GetHashCode();
+
+            int sampleW = Math.Min(16, pw);
+            int sampleH = Math.Min(16, ph);
+            int cx = (pw - sampleW) / 2;
+            int cy = (ph - sampleH) / 2;
+            int bytesPerPixel = Math.Max(4, (bmp.Format.BitsPerPixel + 7) / 8);
+            int stride = sampleW * bytesPerPixel;
+            byte[] buf = new byte[stride * sampleH];
+            bmp.CopyPixels(new Int32Rect(cx, cy, sampleW, sampleH), buf, stride, 0);
+
+            unchecked
+            {
+                uint hash = 2166136261u;
+                hash = (hash ^ (uint)pw) * 16777619u;
+                hash = (hash ^ (uint)ph) * 16777619u;
+                for (int i = 0; i < buf.Length; i++)
+                    hash = (hash ^ buf[i]) * 16777619u;
+                return (int)hash;
+            }
+        }
+        catch
+        {
+            return bmp.GetHashCode();
+        }
     }
 
     public void RefreshAppVolumeTooltip()

@@ -330,6 +330,18 @@ public partial class UserSettings : ObservableObject
     public partial string PinnedSessionId { get; set; }
 
     /// <summary>
+    /// Selected Among Us crewmate color preset ID
+    /// </summary>
+    [ObservableProperty]
+    public partial string AmongUsColorId { get; set; }
+
+    /// <summary>
+    /// Show headphones on the Among Us crewmate
+    /// </summary>
+    [ObservableProperty]
+    public partial bool AmongUsHeadphonesEnabled { get; set; }
+
+    /// <summary>
     /// Enable subtle animations for the lock keys flyout indicator
     /// </summary>
     [ObservableProperty]
@@ -817,6 +829,8 @@ public partial class UserSettings : ObservableObject
         SeekbarEnabled = false;
         PauseOtherSessionsEnabled = false;
         PinnedSessionId = string.Empty;
+        AmongUsColorId = "Cyan";
+        AmongUsHeadphonesEnabled = false;
         LockKeysAnimated = true;
         LockKeysInsertEnabled = true;
         MediaFlyoutBackgroundBlur = 0;
