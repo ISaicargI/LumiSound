@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support &amp; Open Source — LumiSound</title>
+  <meta name="description" content="LumiSound is 100% free and open source (GPL v3) with zero paywalls. Support development via GitHub Sponsors or Ko-fi (card/Stripe &amp; PayPal)." />
+  <meta name="theme-color" content="#0b0b0e" />
+  <link rel="icon" type="image/png" href="lumisound-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="lumisound-icon.png" alt="LumiSound Icon" width="28" height="28" />
+        <span>Lumi<strong>Sound</strong></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html" data-i18n="nav.home">Home</a>
+        <a href="features.html" data-i18n="nav.features">Features</a>
+        <a href="install.html" data-i18n="nav.install">Install</a>
+        <a href="support.html" class="active" data-i18n="nav.support">Support</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="lang-toggle" class="btn-ghost btn-sm" type="button" aria-label="Switch language">ES</button>
+        <a class="btn-ghost btn-sm hide-sm" href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a id="nav-download-btn" class="btn-primary btn-sm" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe" data-i18n="nav.download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header container">
+      <span class="eyebrow" data-i18n="support.eyebrow">SUPPORT DEVELOPMENT</span>
+      <h1 data-i18n="support.title">100% Free Forever. Supported by You.</h1>
+      <p data-i18n="support.subtitle">No paywalls, no locked features, no ads. If LumiSound improves your daily setup, voluntary tips help keep updates coming (cards/Stripe supported via Sponsors &amp; Ko-fi).</p>
+    </section>
+
+    <section class="section-compact container">
+      <div class="two-col">
+        <a class="support-card" href="https://github.com/sponsors/ISaicargI" target="_blank" rel="noopener noreferrer">
+          <div>
+            <h3>GitHub Sponsors</h3>
+            <p data-i18n="support.ghDesc">One-time or monthly sponsorship directly on GitHub with zero platform fees for developers.</p>
+          </div>
+          <span class="btn-primary btn-sm" data-i18n="support.ghBtn">Sponsor on GitHub &rarr;</span>
+        </a>
+
+        <a class="support-card" href="https://ko-fi.com/saicarg" target="_blank" rel="noopener noreferrer">
+          <div>
+            <h3>Ko-fi (Card / Stripe / PayPal)</h3>
+            <p data-i18n="support.kofiDesc">Buy a coffee in seconds without creating an account. Supports cards via Stripe and PayPal.</p>
+          </div>
+          <span class="btn-secondary btn-sm" data-i18n="support.kofiBtn">Support on Ko-fi &rarr;</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section-compact container">
+      <div class="two-col">
+        <div class="card">
+          <h3 data-i18n="support.freeWaysTitle">Free Ways to Help</h3>
+          <ul class="compat-list">
+            <li data-i18n="support.w1"><strong>Star the repository</strong> on GitHub so more Windows 11 users discover LumiSound.</li>
+            <li data-i18n="support.w2"><strong>Report bugs or suggest features</strong> in GitHub Issues (Spanish &amp; English welcome).</li>
+            <li data-i18n="support.w3"><strong>Share with friends</strong> who use EarTrumpet, SteelSeries Sonar, VoiceMeeter, or YouTube Music.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="support.upstreamTitle">Open Source &amp; Upstream</h3>
+          <p data-i18n="support.upstreamDesc">
+            LumiSound is an independent community fork of FluentFlyout by Hugo Li (unchihugo), licensed under GNU GPL v3. Please also consider checking out and supporting the original FluentFlyout project.
+          </p>
+          <div class="cta-row" style="margin-top: 0.75rem;">
+            <a class="btn-ghost btn-sm" href="https://github.com/ISaicargI/LumiSound/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
+            <a class="btn-ghost btn-sm" href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout (Upstream)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p data-i18n="footer.credits">
+      <strong>LumiSound</strong> &copy; 2026 Alan V&aacute;zquez Cruz (<code>ISaicargI</code>) &middot; <a href="https://github.com/ISaicargI/LumiSound/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a> &middot; Independent fork of <a href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout</a> by Hugo Li (<code>unchihugo</code>).
+    </p>
+    <p class="footer-note" data-i18n="footer.disclaimer">
+      Not affiliated with Microsoft, Google / YouTube Music, Spotify, Amazon, SteelSeries, or VB-Audio. All trademarks belong to their respective owners.
+    </p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

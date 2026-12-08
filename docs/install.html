@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare &amp; Install — LumiSound</title>
+  <meta name="description" content="Compare LumiSound vs Windows 11 Default &amp; EarTrumpet. Download Installer (.exe), Portable (.zip), or WinGet and verify SHA-256 checksums." />
+  <meta name="theme-color" content="#0b0b0e" />
+  <link rel="icon" type="image/png" href="lumisound-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="lumisound-icon.png" alt="LumiSound Icon" width="28" height="28" />
+        <span>Lumi<strong>Sound</strong></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html" data-i18n="nav.home">Home</a>
+        <a href="features.html" data-i18n="nav.features">Features</a>
+        <a href="install.html" class="active" data-i18n="nav.install">Install</a>
+        <a href="support.html" data-i18n="nav.support">Support</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="lang-toggle" class="btn-ghost btn-sm" type="button" aria-label="Switch language">ES</button>
+        <a class="btn-ghost btn-sm hide-sm" href="https://github.com/ISaicargI/LumiSound" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a id="nav-download-btn" class="btn-primary btn-sm" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe" data-i18n="nav.download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header container">
+      <span class="eyebrow" data-i18n="install.eyebrow">COMPARE &amp; INSTALL</span>
+      <h1 data-i18n="install.title">Install in seconds, verify every byte.</h1>
+      <p data-i18n="install.subtitle">Compare LumiSound against Windows 11 Native and EarTrumpet, then grab the verified .exe, .zip, or WinGet package.</p>
+    </section>
+
+    <section class="section-compact container">
+      <div class="install-grid">
+        <div class="card">
+          <h3 data-i18n="inst.setupTitle">Windows Installer (.exe)</h3>
+          <p data-i18n="inst.setupDesc">User-scope Inno Setup installer (no admin required). Optional desktop shortcut and autostart.</p>
+          <a id="card-setup-btn" class="btn-primary btn-block" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe" data-i18n="inst.setupBtn">Download Setup.exe</a>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="inst.portTitle">Portable Archive (.zip)</h3>
+          <p data-i18n="inst.portDesc">Self-contained .NET 10 win-x64 folder. Extract anywhere and launch LumiSound.exe directly.</p>
+          <a id="card-portable-btn" class="btn-secondary btn-block" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip" data-i18n="inst.portBtn">Download Portable.zip</a>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="inst.wingetTitle">WinGet (Pending PR)</h3>
+          <p data-i18n="inst.wingetDesc">Manifests are ready in packaging/winget/. Once merged in winget-pkgs, install via terminal:</p>
+          <div class="code-box">
+            <code id="winget-cmd">winget install ISaicargI.LumiSound</code>
+            <button class="copy-btn" type="button" data-copy-target="winget-cmd" data-i18n="inst.copy">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="trust-banner">
+        <div>
+          <strong data-i18n="trust.title">Windows SmartScreen &amp; Integrity Verification</strong>
+          <p data-i18n="trust.desc">
+            Because LumiSound is an independent open-source release without a paid commercial EV certificate, Windows SmartScreen may show a first-run prompt (More info &rarr; Run anyway). Verify your download anytime using SHA256SUMS.txt or inspect the public GitHub Actions workflow.
+          </p>
+          <div class="code-box code-box-wide">
+            <code id="sha-cmd">Get-FileHash .\LumiSound-v1.1.1-lumisound-win-x64-Setup.exe -Algorithm SHA256</code>
+            <button class="copy-btn" type="button" data-copy-target="sha-cmd" data-i18n="inst.copy">Copy</button>
+          </div>
+        </div>
+        <div class="trust-links">
+          <a id="sha-link" href="https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt &rarr;</a>
+          <a href="https://github.com/ISaicargI/LumiSound/blob/master/.github/workflows/release.yml" target="_blank" rel="noopener noreferrer" data-i18n="trust.workflow">GitHub Actions Build &rarr;</a>
+          <a href="https://github.com/ISaicargI/LumiSound/blob/master/PRIVACY-POLICY.md" target="_blank" rel="noopener noreferrer" data-i18n="trust.privacy">Privacy Policy &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-compact container">
+      <h2 class="section-title" data-i18n="compare.title">How LumiSound stacks up</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="tbl.feature">Capability</th>
+              <th data-i18n="tbl.win11">Windows 11 Native</th>
+              <th>EarTrumpet</th>
+              <th class="col-highlight">LumiSound</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="tbl.r1">Process-grouped taskbar mixer</td>
+              <td data-i18n="tbl.slow">Slow (2+ clicks)</td>
+              <td data-i18n="tbl.yes">Yes</td>
+              <td class="col-highlight" data-i18n="tbl.yesFast">Yes (1-click Obsidian UI)</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r2">Persistent per-app output routing</td>
+              <td data-i18n="tbl.buried">Buried in Settings</td>
+              <td data-i18n="tbl.rightClick">Right-click menu</td>
+              <td class="col-highlight" data-i18n="tbl.yesRoute">Yes ([⇄] button)</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r3">Quick mic mute &amp; gain</td>
+              <td data-i18n="tbl.noSeparate">Separate settings</td>
+              <td data-i18n="tbl.no">No</td>
+              <td class="col-highlight" data-i18n="tbl.yesMic">Yes (Footer + Mixer)</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r4">Multi-source SMTC + YTM / Spotify / Amazon search</td>
+              <td data-i18n="tbl.basic">Basic Quick Settings</td>
+              <td data-i18n="tbl.no">No</td>
+              <td class="col-highlight" data-i18n="tbl.yes">Yes</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r5">Sonar, VoiceMeeter &amp; virtual device control</td>
+              <td data-i18n="tbl.no">No</td>
+              <td data-i18n="tbl.basicDevices">Volume only</td>
+              <td class="col-highlight" data-i18n="tbl.yesSonar">Yes (Routing + Auto Sonar)</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r6">Audio-reactive vector mascot</td>
+              <td data-i18n="tbl.no">No</td>
+              <td data-i18n="tbl.no">No</td>
+              <td class="col-highlight" data-i18n="tbl.yesLumi">Lumi (12 colors)</td>
+            </tr>
+            <tr>
+              <td data-i18n="tbl.r7">License &amp; Telemetry</td>
+              <td data-i18n="tbl.closed">Proprietary</td>
+              <td data-i18n="tbl.free">Freeware</td>
+              <td class="col-highlight" data-i18n="tbl.open">GPL v3 &middot; Zero Telemetry</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p data-i18n="footer.credits">
+      <strong>LumiSound</strong> &copy; 2026 Alan V&aacute;zquez Cruz (<code>ISaicargI</code>) &middot; <a href="https://github.com/ISaicargI/LumiSound/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a> &middot; Independent fork of <a href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer">FluentFlyout</a> by Hugo Li (<code>unchihugo</code>).
+    </p>
+    <p class="footer-note" data-i18n="footer.disclaimer">
+      Not affiliated with Microsoft, Google / YouTube Music, Spotify, Amazon, SteelSeries, or VB-Audio. All trademarks belong to their respective owners.
+    </p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
