@@ -245,6 +245,16 @@
                     <ui:TextBlock Appearance="Secondary" Text="{DynamicResource SystemConfigure}" />
                 </StackPanel>
             </ui:CardAction>
+
+            <ui:CardAction Grid.Row="3" Grid.Column="1" Margin="4" Padding="12,20" IsChevronVisible="True" Click="LumiHub_Click">
+                <ui:CardAction.Icon>
+                    <ui:SymbolIcon Symbol="SoundWaveCircle24" FontSize="30" Filled="False" />
+                </ui:CardAction.Icon>
+                <StackPanel>
+                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource LumiHubTitle}" />
+                    <ui:TextBlock Appearance="Secondary" Text="{DynamicResource LumiHubSubtitle}" />
+                </StackPanel>
+            </ui:CardAction>
         </Grid>
 
         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
@@ -334,7 +344,7 @@
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
                 <ui:Anchor Content="{DynamicResource SponsorMeLink}" Icon="{ui:SymbolIcon Heart24}" NavigateUri="https://github.com/sponsors/ISaicargI" Margin="0,0,4,0" />
-                <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/isaicargi" Margin="0,0,4,0" />
+                <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/saicarg" Margin="0,0,4,0" />
             </StackPanel>
         </Grid>
 

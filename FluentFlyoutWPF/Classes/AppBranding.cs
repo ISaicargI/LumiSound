@@ -21,7 +21,7 @@ public static class AppBranding
     public const string ReleasesApiUrl = "https://api.github.com/repos/ISaicargI/LumiSound/releases/latest";
 
     public const string GitHubSponsorsUrl = "https://github.com/sponsors/ISaicargI";
-    public const string KofiUrl = "https://ko-fi.com/Saicarg";
+    public const string KofiUrl = "https://ko-fi.com/saicarg";
 
     public const string UpstreamAuthor = "Hugo Li (unchihugo)";
     public const string UpstreamRepoUrl = "https://github.com/unchihugo/FluentFlyout";

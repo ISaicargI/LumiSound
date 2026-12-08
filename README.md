@@ -56,7 +56,7 @@ dotnet build ".\FluentFlyoutWPF\FluentFlyout.csproj" -c Release -p:Platform=x64
 Si te ahorra tiempo o te gusta el proyecto, puedes apoyar su mantenimiento de forma totalmente voluntaria:
 
 - **GitHub Sponsors:** https://github.com/sponsors/ISaicargI
-- **Ko-fi:** https://ko-fi.com/isaicargi
+- **Ko-fi:** https://ko-fi.com/saicarg
 
 > Las donaciones apoyan únicamente el desarrollo y mantenimiento de este fork por **Alan Vázquez Cruz (`ISaicargI`)**. También te invitamos a conocer y apoyar el proyecto original **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)** de Hugo Li (`unchihugo`).
 

@@ -204,6 +204,7 @@ public class SourcesHubWindow : Window
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center,
+            Visibility = SettingsManager.Current.LumiMascotEnabled ? Visibility.Visible : Visibility.Collapsed,
             ToolTip = "Clic para personalizar a Lumi",
             Child = new AmongUsWalkerControl
             {
@@ -293,7 +294,8 @@ public class SourcesHubWindow : Window
             BorderBrush = new SolidColorBrush(BorderCardIdle),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(2),
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = SettingsManager.Current.LumiMixerEnabled ? Visibility.Visible : Visibility.Collapsed
         };
         var tabRow = new StackPanel { Orientation = Orientation.Horizontal };
 
@@ -507,7 +509,8 @@ public class SourcesHubWindow : Window
             BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x2F, 0x2F, 0x35)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 6, 7, 6),
-            Margin = new Thickness(0, 0, 0, 8)
+            Margin = new Thickness(0, 0, 0, 8),
+            Visibility = SettingsManager.Current.LumiSearchAndQueueEnabled ? Visibility.Visible : Visibility.Collapsed
         };
 
         var searchRow = new Grid();
@@ -756,7 +759,8 @@ public class SourcesHubWindow : Window
         footerOutBtn.PreviewMouseLeftButtonDown += (_, ev) =>
         {
             ev.Handled = true;
-            SwitchTab(isMixer: !_isMixerTab);
+            if (SettingsManager.Current.LumiMixerEnabled)
+                SwitchTab(isMixer: !_isMixerTab);
         };
         Grid.SetColumn(footerOutBtn, 0);
         footerGrid.Children.Add(footerOutBtn);
@@ -797,7 +801,7 @@ public class SourcesHubWindow : Window
         };
         footerBtns.Children.Add(_micFooterBtn);
 
-        if (YtMusicApiBridge.IsSteelSeriesInstalled())
+        if (SettingsManager.Current.LumiSonarIntegrationEnabled && YtMusicApiBridge.IsSteelSeriesInstalled())
         {
             var sonarBtn = MakeFooterPillButton("\uE9E9", "Sonar", "Abrir SteelSeries GG", () =>
             {
@@ -869,6 +873,12 @@ public class SourcesHubWindow : Window
 
     private void RefreshMicFooterButton()
     {
+        if (!SettingsManager.Current.LumiMicControlEnabled)
+        {
+            _micFooterBtn.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         var mic = AudioMixerHelper.GetDefaultCaptureDevice();
         if (mic == null)
         {
@@ -2229,7 +2239,7 @@ public class SourcesHubWindow : Window
             controlsRow.Children.Add(shuffleBtn);
         }
 
-        if (isYtm)
+        if (isYtm && SettingsManager.Current.LumiSearchAndQueueEnabled)
         {
             var queueToggleBtn = MakeIconSquareBtn("\uE90B", _ytmQueueExpanded, "Ver cola de YouTube Music", 30, 26);
             queueToggleBtn.Margin = new Thickness(6, 0, 0, 0);
@@ -2720,22 +2730,25 @@ public class SourcesHubWindow : Window
                 Populate(forceRebuild: true);
             }));
 
-        menuStack.Children.Add(new Border
+        if (SettingsManager.Current.LumiMixerEnabled)
         {
-            Height = 1,
-            Background = new SolidColorBrush(DividerColor),
-            Margin = new Thickness(4, 3, 4, 3)
-        });
-
-        menuStack.Children.Add(MakePopupMenuItem(
-            "\uE9E9",
-            "Abrir en Mezclador",
-            false,
-            () =>
+            menuStack.Children.Add(new Border
             {
-                CloseMenuAndRestoreFocus();
-                SwitchTab(isMixer: true);
-            }));
+                Height = 1,
+                Background = new SolidColorBrush(DividerColor),
+                Margin = new Thickness(4, 3, 4, 3)
+            });
+
+            menuStack.Children.Add(MakePopupMenuItem(
+                "\uE9E9",
+                "Abrir en Mezclador",
+                false,
+                () =>
+                {
+                    CloseMenuAndRestoreFocus();
+                    SwitchTab(isMixer: true);
+                }));
+        }
 
         popup.Child = new Border
         {
@@ -2810,7 +2823,7 @@ public class SourcesHubWindow : Window
         if (_isDraggingSlider) return;
 
         RefreshMicFooterButton();
-        if (_sonarRoutingState == null && YtMusicApiBridge.IsSteelSeriesInstalled())
+        if (SettingsManager.Current.LumiSonarIntegrationEnabled && _sonarRoutingState == null && YtMusicApiBridge.IsSteelSeriesInstalled())
             _ = RefreshSonarRoutingAsync();
 
         var devices = AudioMixerHelper.GetPlaybackDevicesWithApps();
@@ -2897,7 +2910,7 @@ public class SourcesHubWindow : Window
             _mixerPanel.Children.Add(othersCard);
         }
 
-        if (defaultMic != null)
+        if (SettingsManager.Current.LumiMicControlEnabled && defaultMic != null)
         {
             _mixerPanel.Children.Add(new TextBlock
             {
@@ -3000,7 +3013,7 @@ public class SourcesHubWindow : Window
         header.Children.Add(rolePill);
         stack.Children.Add(header);
 
-        string? sonarChannel = _sonarRoutingState != null
+        string? sonarChannel = SettingsManager.Current.LumiSonarIntegrationEnabled && _sonarRoutingState != null
             ? SonarApiBridge.TryMapFriendlyNameToSonarChannel(dev.FriendlyName)
             : null;
         if (!string.IsNullOrEmpty(sonarChannel) && _sonarRoutingState!.PhysicalDevices.Count > 0)

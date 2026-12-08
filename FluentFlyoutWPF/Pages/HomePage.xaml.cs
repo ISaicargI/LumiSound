@@ -33,7 +33,10 @@ public partial class HomePage : Page
         }
         catch
         {
-            VersionTextBlock.Text = "debug version";
+            var asmVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            VersionTextBlock.Text = asmVersion != null
+                ? $"v{asmVersion.Major}.{asmVersion.Minor}.{asmVersion.Build}"
+                : "v1.0.0";
         }
 
         UpdateLastCheckedText();
@@ -164,6 +167,11 @@ public partial class HomePage : Page
     private void System_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         SettingsWindow.NavigateToPage(typeof(SystemPage));
+    }
+
+    private void LumiHub_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        SettingsWindow.NavigateToPage(typeof(LumiSoundHubPage));
     }
 
     private void ViewMicrosoftStore_Click(object sender, System.Windows.RoutedEventArgs e)

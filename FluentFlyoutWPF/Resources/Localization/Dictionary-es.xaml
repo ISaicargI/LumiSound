@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="TitleText">Ajustes de FluentFlyout</system:String>
+    <system:String x:Key="TitleText">Ajustes de LumiSound</system:String>
     <system:String x:Key="MediaFlyoutTitle">Flyout de Multimedia</system:String>
     <system:String x:Key="MediaFlyoutDescription">Cuando estés reproduciendo multimedia, pulsa cualquier tecla de multimedia o volumen (reproducir/pausar, subir/bajar volumen, etc.) en tu teclado para mostrar el flyout. Muestra información, controles de reproducción y más.</system:String>
     <system:String x:Key="TextBlockText1">Activar Flyout de Multimedia</system:String>
@@ -301,4 +301,17 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="VolumeFlyoutShortcutTitle">Atajos del Teclado</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Presionar atajos del teclado para mostrar el Flyout de Volumen.</system:String>
     <system:String x:Key="OpenMediaPlayerText">Abrir el reproductor</system:String>
+    <system:String x:Key="LumiHubTitle">LumiSound Hub</system:String>
+    <system:String x:Key="LumiHubSubtitle">Configurar funciones</system:String>
+    <system:String x:Key="LumiHubDescription">Activa o desactiva los módulos integrados de la Central de Audio de LumiSound. Los cambios se aplican al abrir el panel.</system:String>
+    <system:String x:Key="LumiMixerTitle">Mezclador por app y ruteo [⇄]</system:String>
+    <system:String x:Key="LumiMixerDescription">Mostrar la pestaña Mezclador para controlar volumen por app, cambiar salida predeterminada y mover apps [⇄]</system:String>
+    <system:String x:Key="LumiMicControlTitle">Control rápido de micrófono</system:String>
+    <system:String x:Key="LumiMicControlDescription">Mostrar botón de silencio rápido en el pie del panel y controles de micrófono en el Mezclador</system:String>
+    <system:String x:Key="LumiSearchAndQueueTitle">Búsqueda musical y cola de YouTube Music</system:String>
+    <system:String x:Key="LumiSearchAndQueueDescription">Mostrar barra de búsqueda (YTM / Spotify / Amazon) y el botón de cola rápida de YouTube Music</system:String>
+    <system:String x:Key="LumiSonarIntegrationTitle">Integración con SteelSeries Sonar</system:String>
+    <system:String x:Key="LumiSonarIntegrationDescription">Detectar SteelSeries GG/Sonar para mostrar el acceso rápido y selector de salida física por canal</system:String>
+    <system:String x:Key="LumiMascotTitle">Mascota Kitsune (Lumi)</system:String>
+    <system:String x:Key="LumiMascotDescription">Mostrar a Lumi reactivo al audio en el widget de la barra de tareas y en la cabecera del panel</system:String>
 </ResourceDictionary>

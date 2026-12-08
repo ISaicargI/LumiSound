@@ -9,7 +9,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     mc:Ignorable="d"
     Height="700" MinHeight="300" MinWidth="750" Width="900"
-    Title="FluentFlyout" Icon="/Resources/FluentFlyout2.ico"
+    Title="LumiSound" Icon="/Resources/FluentFlyout2.ico"
     TextOptions.TextRenderingMode="ClearType" TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding FontFamily}"
 	FlowDirection="{Binding FlowDirection}"
@@ -31,7 +31,7 @@
 
 		<ui:TitleBar
             x:Name="TitleBar"
-            Title="FluentFlyout"
+            Title="LumiSound"
             Grid.Row="0"
             Panel.ZIndex="1"
 			HorizontalContentAlignment="Center"
@@ -80,6 +80,7 @@
 
 			<ui:NavigationView.MenuItems>
 				<ui:NavigationViewItem Content="{DynamicResource HomeTitle}" Icon="{ui:SymbolIcon Home24}" TargetPageType="{x:Type pages:HomePage}" />
+				<ui:NavigationViewItem Content="{DynamicResource LumiHubTitle}" Icon="{ui:SymbolIcon SoundWaveCircle24}" TargetPageType="{x:Type pages:LumiSoundHubPage}" />
 				<ui:NavigationViewItem Content="{DynamicResource MediaFlyoutTitle}" Icon="{ui:SymbolIcon VideoPlayPause24}" TargetPageType="{x:Type pages:MediaFlyoutPage}" />
 				<ui:NavigationViewItem Content="{DynamicResource VolumeFlyoutTitle}" Icon="{ui:SymbolIcon Speaker224}" TargetPageType="{x:Type pages:VolumeMixerPage}" />
 				<ui:NavigationViewItem Content="{DynamicResource TaskbarWidgetCustomizationTitle}" Icon="{ui:SymbolIcon TextboxAlignBottom24}" TargetPageType="{x:Type pages:TaskbarWidgetPage}" />

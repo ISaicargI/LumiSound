@@ -6,7 +6,7 @@ Todo el código, licencia GPL v3, arte Kitsune original, política de privacidad
 Abre `FluentFlyoutWPF\Classes\AppBranding.cs` y confirma tus enlaces reales:
 - `RepoUrl`: `https://github.com/ISaicargI/LumiSound`
 - `GitHubSponsorsUrl`: `https://github.com/sponsors/ISaicargI`
-- `KofiUrl`: `https://ko-fi.com/isaicargi`
+- `KofiUrl`: `https://ko-fi.com/saicarg`
 *(Si cambias alguno de donaciones, actualiza también `HomePage.xaml`, `AboutPage.xaml`, `.github/FUNDING.yml` y `README.md`.)*
 
 ## 2. Crea el repositorio público en GitHub
@@ -35,4 +35,4 @@ GitHub Actions ejecutará `.github/workflows/release.yml` automáticamente y pub
 
 ## 5. Activa donaciones transparentes
 - En GitHub: **Settings → General → Features → Sponsorships** (usa `.github/FUNDING.yml` automáticamente).
-- En Ko-fi: https://ko-fi.com/isaicargi con una descripción clara de que **LumiSound** es un fork gratuito y de código abierto bajo GPL v3.
+- En Ko-fi: https://ko-fi.com/saicarg con una descripción clara de que **LumiSound** es un fork gratuito y de código abierto bajo GPL v3.

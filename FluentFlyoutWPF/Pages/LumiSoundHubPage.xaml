@@ -1,0 +1,69 @@
+<Page x:Class="FluentFlyoutWPF.Pages.LumiSoundHubPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
+      mc:Ignorable="d"
+      d:DesignHeight="800" d:DesignWidth="800"
+      Title="LumiSoundHubPage"
+      d:DataContext="{d:DesignInstance viewModels:UserSettings}"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+      d:Background="White">
+
+    <StackPanel MaxWidth="1000" Margin="16">
+        <TextBlock Text="{DynamicResource LumiHubTitle}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12" />
+        <TextBlock FontSize="14" FontWeight="Regular" Opacity="0.75" Margin="0,0,0,24" TextWrapping="WrapWithOverflow" Text="{DynamicResource LumiHubDescription}" />
+
+        <ui:CardControl x:Name="LumiMixerTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiMixerTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiMixerDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding LumiMixerEnabled, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl x:Name="LumiMicControlTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon SoundWaveCircle24}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiMicControlTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiMicControlDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding LumiMicControlEnabled, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl x:Name="LumiSearchAndQueueTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon MusicNote220}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiSearchAndQueueTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiSearchAndQueueDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding LumiSearchAndQueueEnabled, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl x:Name="LumiSonarIntegrationTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Settings24}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiSonarIntegrationTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiSonarIntegrationDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding LumiSonarIntegrationEnabled, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl x:Name="LumiMascotTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Wand24}" Margin="0,0,0,24">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiMascotTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiMascotDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding LumiMascotEnabled, Mode=TwoWay}" />
+        </ui:CardControl>
+    </StackPanel>
+</Page>

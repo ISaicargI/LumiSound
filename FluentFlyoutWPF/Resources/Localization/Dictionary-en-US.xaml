@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:System="clr-namespace:System;assembly=mscorlib">
-    <System:String x:Key="TitleText">FluentFlyout Settings</System:String>
+    <System:String x:Key="TitleText">LumiSound Settings</System:String>
     <System:String x:Key="HomeTitle">Home</System:String>
     <System:String x:Key="Enabled">Enabled</System:String>
     <System:String x:Key="Disabled">Disabled</System:String>
@@ -306,4 +306,17 @@ You can help contribute translations on</System:String>
     <System:String x:Key="VolumeMixerHighlightDescription">See which apps are currently outputting audio</System:String>
     <System:String x:Key="MasterVolumeText">Master volume</System:String>
     <System:String x:Key="OpenMediaPlayerText">Open media player</System:String>
+    <System:String x:Key="LumiHubTitle">LumiSound Hub</System:String>
+    <System:String x:Key="LumiHubSubtitle">Configure modules</System:String>
+    <System:String x:Key="LumiHubDescription">Enable or disable LumiSound's built-in audio hub modules. Changes apply the next time you open the hub.</System:String>
+    <System:String x:Key="LumiMixerTitle">Per-app Audio Mixer &amp; Routing</System:String>
+    <System:String x:Key="LumiMixerDescription">Show the Mixer tab to control per-app volume, switch default output, and route apps [⇄]</System:String>
+    <System:String x:Key="LumiMicControlTitle">Quick Microphone Control</System:String>
+    <System:String x:Key="LumiMicControlDescription">Show the quick mic mute button in the hub footer and input controls in the Mixer</System:String>
+    <System:String x:Key="LumiSearchAndQueueTitle">Music Search &amp; YouTube Music Queue</System:String>
+    <System:String x:Key="LumiSearchAndQueueDescription">Show the live search bar (YTM / Spotify / Amazon) and the quick YouTube Music queue button</System:String>
+    <System:String x:Key="LumiSonarIntegrationTitle">SteelSeries Sonar Integration</System:String>
+    <System:String x:Key="LumiSonarIntegrationDescription">Automatically detect SteelSeries GG/Sonar to show the Sonar shortcut and physical speaker routing per channel</System:String>
+    <System:String x:Key="LumiMascotTitle">Lumi Kitsune Mascot</System:String>
+    <System:String x:Key="LumiMascotDescription">Show the audio-reactive Lumi mascot in the taskbar widget (when idle) and hub header</System:String>
 </ResourceDictionary>

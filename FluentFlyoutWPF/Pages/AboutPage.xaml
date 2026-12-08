@@ -71,7 +71,7 @@
 
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
                 <ui:Anchor Content="{DynamicResource SponsorMeLink}" Icon="{ui:SymbolIcon Heart24}" NavigateUri="https://github.com/sponsors/ISaicargI" Margin="0,0,4,0" />
-                <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/isaicargi" Margin="0,0,4,0" />
+                <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/saicarg" Margin="0,0,4,0" />
             </StackPanel>
         </Grid>
 

@@ -781,6 +781,21 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool AnonymousTelemetryAllowed { get; set; }
 
+    [ObservableProperty]
+    public partial bool LumiMixerEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool LumiMicControlEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool LumiSearchAndQueueEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool LumiSonarIntegrationEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool LumiMascotEnabled { get; set; }
+
     [XmlIgnore]
     private bool _initializing = true;
 
@@ -885,6 +900,11 @@ public partial class UserSettings : ObservableObject
         AnonymousTelemetryAllowed = true;
         AllowedApps = [];
         BlockedApps = [];
+        LumiMixerEnabled = true;
+        LumiMicControlEnabled = true;
+        LumiSearchAndQueueEnabled = true;
+        LumiSonarIntegrationEnabled = true;
+        LumiMascotEnabled = true;
 
         PropertyChanged += OnPropertyChangedSaveSettings;
     }
@@ -1177,5 +1197,11 @@ public partial class UserSettings : ObservableObject
 
         // re-enable native volume flyout
         VolumeMixerWindow.ShowVolumeOsd();
+    }
+
+    partial void OnLumiMascotEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbar();
     }
 }

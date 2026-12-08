@@ -801,9 +801,17 @@ public partial class TaskbarWidgetControl : UserControl
                 SongArtist.Text = string.Empty;
                 SongInfoStackPanel.Visibility = Visibility.Collapsed;
                 SongInfoStackPanel.ToolTip = string.Empty;
-                SongImagePlaceholder.Visibility = Visibility.Collapsed;
-                AmongUsWalker.ReactToAudio = true;
-                AmongUsWalker.Visibility = Visibility.Visible;
+                if (SettingsManager.Current.LumiMascotEnabled)
+                {
+                    SongImagePlaceholder.Visibility = Visibility.Collapsed;
+                    AmongUsWalker.ReactToAudio = true;
+                    AmongUsWalker.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    AmongUsWalker.Visibility = Visibility.Collapsed;
+                    SongImagePlaceholder.Visibility = Visibility.Visible;
+                }
                 _songCover.Source = null;
                 BackgroundImage.Source = null;
                 SongImageBorder.Margin = new Thickness(0, 0, 0, 0);
@@ -918,9 +926,17 @@ public partial class TaskbarWidgetControl : UserControl
             }
             else
             {
-                SongImagePlaceholder.Visibility = Visibility.Collapsed;
-                AmongUsWalker.ReactToAudio = true;
-                AmongUsWalker.Visibility = Visibility.Visible;
+                if (SettingsManager.Current.LumiMascotEnabled)
+                {
+                    SongImagePlaceholder.Visibility = Visibility.Collapsed;
+                    AmongUsWalker.ReactToAudio = true;
+                    AmongUsWalker.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    AmongUsWalker.Visibility = Visibility.Collapsed;
+                    SongImagePlaceholder.Visibility = Visibility.Visible;
+                }
                 _songCover.Source = null;
                 BackgroundImage.Source = null;
                 SongImageBorder.Margin = new Thickness(0, 0, 0, 0);
