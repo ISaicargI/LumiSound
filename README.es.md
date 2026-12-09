@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.microsoft.com/detail/9N47FVS5KG0S"><img src="https://img.shields.io/badge/Microsoft%20Store-Disponible-0078D4?style=flat-square&logo=microsoft&logoColor=white" alt="Disponible en Microsoft Store" /></a>
   <a href="https://github.com/ISaicargI/LumiSound/releases/latest"><img src="https://img.shields.io/github/v/release/ISaicargI/LumiSound?style=flat-square&color=22d3ee&label=Release" alt="Latest Release" /></a>
   <a href="https://github.com/ISaicargI/LumiSound/releases"><img src="https://img.shields.io/github/downloads/ISaicargI/LumiSound/total?style=flat-square&color=0891b2&label=Descargas" alt="Descargas" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL%20v3-blue?style=flat-square" alt="Licencia GPL v3" /></a>
@@ -19,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> &middot; <strong>Espa&ntilde;ol</strong> &middot; <a href="https://isaicargi.github.io/LumiSound/">Sitio Web</a> &middot; <a href="https://github.com/ISaicargI/LumiSound/releases/latest">Descargar</a>
+  <a href="README.md">English</a> &middot; <strong>Espa&ntilde;ol</strong> &middot; <a href="https://isaicargi.github.io/LumiSound/">Sitio Web</a> &middot; <a href="https://apps.microsoft.com/detail/9N47FVS5KG0S">Microsoft Store</a> &middot; <a href="https://github.com/ISaicargI/LumiSound/releases/latest">GitHub Releases</a>
 </p>
 
 ---
@@ -68,18 +69,22 @@ Mira **LumiSound** en acci&oacute;n desde el [sitio web oficial](https://isaicar
 
 ## Descarga e instalaci&oacute;n
 
-Ve a **[GitHub Releases](https://github.com/ISaicargI/LumiSound/releases/latest)** y elige tu formato favorito:
+Instala directamente desde **[Microsoft Store](https://apps.microsoft.com/detail/9N47FVS5KG0S)** o descarga los binarios en **[GitHub Releases](https://github.com/ISaicargI/LumiSound/releases/latest)**:
 
-### Opci&oacute;n 1: Instalador de Windows *(recomendado)*
+### Opci&oacute;n 1: Microsoft Store *(recomendado)*
+1. Abre **[LumiSound en Microsoft Store](https://apps.microsoft.com/detail/9N47FVS5KG0S)**.
+2. Haz clic en **Obtener / Instalar** para instalaci&oacute;n en 1 clic, actualizaciones autom&aacute;ticas y sin avisos de SmartScreen.
+
+### Opci&oacute;n 2: Instalador de Windows (`.exe`)
 1. Descarga **[`LumiSound-v1.1.1-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe)**.
 2. Ejec&uacute;talo y sigue el asistente (instalaci&oacute;n a nivel usuario sin permisos de administrador; accesos directos opcionales e inicio con Windows).
 
-### Opci&oacute;n 2: Versi&oacute;n portable (`.zip`)
+### Opci&oacute;n 3: Versi&oacute;n portable (`.zip`)
 1. Descarga **[`LumiSound-v1.1.1-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip)**.
 2. Extrae la carpeta **`LumiSound`** en la ubicaci&oacute;n que prefieras.
 3. Abre la carpeta `LumiSound` y ejecuta **`LumiSound.exe`**.
 
-### Opci&oacute;n 3: WinGet *(Manifiestos listos en `packaging/winget/`)*
+### Opci&oacute;n 4: WinGet *(Manifiestos listos en `packaging/winget/`)*
 Una vez aprobado el PR en `microsoft/winget-pkgs`, podr&aacute;s instalarlo con:
 ```powershell
 winget install ISaicargI.LumiSound

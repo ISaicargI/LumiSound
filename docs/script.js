@@ -33,7 +33,8 @@
       "hero.title": "Your Windows 11 taskbar audio hub, rebuilt in Obsidian & Cyan.",
       "hero.subtitle":
         "Control per-app volume, route apps across outputs in 1 click, mute your microphone, search YouTube Music / Spotify / Amazon Music, and manage physical or virtual audio channels like SteelSeries Sonar & VoiceMeeter—with zero telemetry.",
-      "hero.ctaSetup": "Download Setup (.exe)",
+      "hero.ctaStore": "Get from Microsoft Store",
+      "hero.ctaSetup": "Setup (.exe)",
       "hero.ctaPortable": "Portable (.zip)",
       "hero.ctaStar": "★ Star on GitHub",
       "hero.meta":
@@ -93,7 +94,11 @@
       "install.eyebrow": "COMPARE & INSTALL",
       "install.title": "Install in seconds, verify every byte.",
       "install.subtitle":
-        "Compare LumiSound against Windows 11 Native and EarTrumpet, then grab the verified .exe, .zip, or WinGet package.",
+        "Compare LumiSound against Windows 11 Native and EarTrumpet, then install directly from Microsoft Store or grab the verified .exe, .zip, or WinGet package.",
+      "inst.storeTitle": "Microsoft Store (Recommended)",
+      "inst.storeDesc":
+        "Official signed package with 1-click install, automatic updates, and zero SmartScreen warnings.",
+      "inst.storeBtn": "Get on Microsoft Store",
       "inst.setupTitle": "Windows Installer (.exe)",
       "inst.setupDesc":
         "User-scope Inno Setup installer (no admin required). Optional desktop shortcut and autostart.",
@@ -184,7 +189,8 @@
       "hero.title": "Tu central de audio para Windows 11, en estética Obsidian & Cyan.",
       "hero.subtitle":
         "Controla el volumen por app, cambia salidas en 1 clic, silencia tu micrófono, busca en YouTube Music / Spotify / Amazon Music y controla canales físicos o virtuales como SteelSeries Sonar y VoiceMeeter, sin telemetría.",
-      "hero.ctaSetup": "Descargar Instalador (.exe)",
+      "hero.ctaStore": "Descargar en Microsoft Store",
+      "hero.ctaSetup": "Instalador (.exe)",
       "hero.ctaPortable": "Portable (.zip)",
       "hero.ctaStar": "★ Dar Star en GitHub",
       "hero.meta":
@@ -244,7 +250,11 @@
       "install.eyebrow": "COMPARATIVA E INSTALACIÓN",
       "install.title": "Instala en segundos, verifica cada byte.",
       "install.subtitle":
-        "Compara LumiSound frente a Windows 11 y EarTrumpet, y descarga el instalador .exe, portable .zip o paquete WinGet.",
+        "Compara LumiSound frente a Windows 11 y EarTrumpet, e instala directo desde Microsoft Store o descarga el instalador .exe, portable .zip o WinGet.",
+      "inst.storeTitle": "Microsoft Store (Recomendado)",
+      "inst.storeDesc":
+        "Paquete oficial firmado con instalación en 1 clic, actualizaciones automáticas y sin avisos de SmartScreen.",
+      "inst.storeBtn": "Obtener en Microsoft Store",
       "inst.setupTitle": "Instalador Windows (.exe)",
       "inst.setupDesc":
         "Instalador Inno Setup a nivel usuario (sin permisos de admin). Acceso directo e inicio automático opcional.",
