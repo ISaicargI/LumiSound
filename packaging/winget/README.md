@@ -1,25 +1,25 @@
 # Publicar LumiSound en WinGet (`microsoft/winget-pkgs`)
 
-Estos manifiestos siguen el esquema oficial **WinGet 1.6.0** para el instalador Inno Setup `v1.1.1-lumisound`.
+Estos manifiestos siguen el esquema oficial **WinGet 1.6.0** para el instalador Inno Setup `v1.1.2-lumisound`.
 
 ## 1. Validar localmente antes de abrir PR
 
 ```powershell
-winget validate --manifest "C:\Proyectos\LumiSound\packaging\winget\ISaicargI.LumiSound\1.1.1"
+winget validate --manifest "C:\Proyectos\LumiSound\packaging\winget\ISaicargI.LumiSound\1.1.2"
 ```
 
 *(Opcional) Probar instalación local desde manifiesto:*
 ```powershell
 winget settings --enable LocalManifestFiles
-winget install --manifest "C:\Proyectos\LumiSound\packaging\winget\ISaicargI.LumiSound\1.1.1"
+winget install --manifest "C:\Proyectos\LumiSound\packaging\winget\ISaicargI.LumiSound\1.1.2"
 ```
 
 ## 2. Subir PR a `microsoft/winget-pkgs`
 
 1. Haz **Fork** de `https://github.com/microsoft/winget-pkgs`.
-2. Clona tu fork o crea una rama nueva (`lumisound-1.1.1`).
-3. Copia la carpeta completa `ISaicargI.LumiSound\1.1.1\` en:
-   `manifests/i/ISaicargI/LumiSound/1.1.1/`
+2. Clona tu fork o crea una rama nueva (`lumisound-1.1.2`).
+3. Copia la carpeta completa `ISaicargI.LumiSound\1.1.2\` en:
+   `manifests/i/ISaicargI/LumiSound/1.1.2/`
 4. Haz commit y push, y abre el Pull Request en `microsoft/winget-pkgs`.
    - El bot de Microsoft validará el instalador en sandbox automáticamente (puede tomar entre 15 minutos y algunas horas).
 

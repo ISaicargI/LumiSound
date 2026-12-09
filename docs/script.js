@@ -1,11 +1,11 @@
 (() => {
-  const FALLBACK_TAG = "v1.1.1-lumisound";
+  const FALLBACK_TAG = "v1.1.2-lumisound";
   const FALLBACK_SETUP =
-    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe";
+    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-Setup.exe";
   const FALLBACK_PORTABLE =
-    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip";
+    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-portable.zip";
   const FALLBACK_SHA =
-    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt";
+    "https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/SHA256SUMS.txt";
 
   const PAGE_TITLES = {
     en: {

@@ -79,11 +79,11 @@ Install directly from the **[Microsoft Store](https://apps.microsoft.com/detail/
 2. Click **Get / Install** for 1-click installation, automatic updates, and zero SmartScreen warnings.
 
 ### Option 2: Windows Installer (`.exe`)
-1. Download **[`LumiSound-v1.1.1-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe)**.
+1. Download **[`LumiSound-v1.1.2-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-Setup.exe)**.
 2. Run the installer (user-scope, no admin required; optional desktop shortcut and Windows autostart).
 
 ### Option 3: Portable (`.zip`)
-1. Download **[`LumiSound-v1.1.1-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip)**.
+1. Download **[`LumiSound-v1.1.2-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-portable.zip)**.
 2. Extract the `LumiSound` folder anywhere you like.
 3. Run `LumiSound.exe` inside that folder.
 
@@ -93,13 +93,11 @@ Once the PR to `microsoft/winget-pkgs` is merged, you will be able to install vi
 winget install ISaicargI.LumiSound
 ```
 
-### Verify Checksums (`v1.1.1-lumisound`)
-Compare against [`SHA256SUMS.txt`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt) in PowerShell:
+### Verify Checksums (`v1.1.2-lumisound`)
+Compare against [`SHA256SUMS.txt`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/SHA256SUMS.txt) in PowerShell:
 ```powershell
-Get-FileHash .\LumiSound-v1.1.1-lumisound-win-x64-Setup.exe -Algorithm SHA256
-# Expected: 97ECDAF3C4BA09CD4ED550DBD5587C986C42496A0D2F4BA157827B89D5B784ED
+Get-FileHash .\LumiSound-v1.1.2-lumisound-win-x64-Setup.exe -Algorithm SHA256
 ```
-- Portable ZIP SHA-256: `25D640CF53983FF2A8A8FD2ADD9D6E0B3CBDEE52D94D7C00AC9EE468F67A8552`
 
 > **Note on Windows SmartScreen:** Because LumiSound is an independent open-source project without a paid commercial EV code-signing certificate, Windows may show an initial *"Windows protected your PC"* prompt (*More info &rarr; Run anyway*). Every official binary is built publicly and reproducibly by **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) with published SHA-256 checksums.
 

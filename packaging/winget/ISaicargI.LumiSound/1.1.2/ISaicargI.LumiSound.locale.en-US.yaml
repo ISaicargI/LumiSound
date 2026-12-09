@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
 PackageIdentifier: ISaicargI.LumiSound
-PackageVersion: 1.1.1
+PackageVersion: 1.1.2
 PackageLocale: en-US
 Publisher: Alan Vázquez Cruz (ISaicargI)
 PublisherUrl: https://github.com/ISaicargI
@@ -33,6 +33,6 @@ Tags:
 - volume
 - windows-11
 - youtube-music
-ReleaseNotesUrl: https://github.com/ISaicargI/LumiSound/releases/tag/v1.1.1-lumisound
+ReleaseNotesUrl: https://github.com/ISaicargI/LumiSound/releases/tag/v1.1.2-lumisound
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

@@ -76,11 +76,11 @@ Instala directamente desde **[Microsoft Store](https://apps.microsoft.com/detail
 2. Haz clic en **Obtener / Instalar** para instalaci&oacute;n en 1 clic, actualizaciones autom&aacute;ticas y sin avisos de SmartScreen.
 
 ### Opci&oacute;n 2: Instalador de Windows (`.exe`)
-1. Descarga **[`LumiSound-v1.1.1-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-Setup.exe)**.
+1. Descarga **[`LumiSound-v1.1.2-lumisound-win-x64-Setup.exe`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-Setup.exe)**.
 2. Ejec&uacute;talo y sigue el asistente (instalaci&oacute;n a nivel usuario sin permisos de administrador; accesos directos opcionales e inicio con Windows).
 
 ### Opci&oacute;n 3: Versi&oacute;n portable (`.zip`)
-1. Descarga **[`LumiSound-v1.1.1-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/LumiSound-v1.1.1-lumisound-win-x64-portable.zip)**.
+1. Descarga **[`LumiSound-v1.1.2-lumisound-win-x64-portable.zip`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/LumiSound-v1.1.2-lumisound-win-x64-portable.zip)**.
 2. Extrae la carpeta **`LumiSound`** en la ubicaci&oacute;n que prefieras.
 3. Abre la carpeta `LumiSound` y ejecuta **`LumiSound.exe`**.
 
@@ -90,13 +90,11 @@ Una vez aprobado el PR en `microsoft/winget-pkgs`, podr&aacute;s instalarlo con:
 winget install ISaicargI.LumiSound
 ```
 
-### Verificar integridad (`v1.1.1-lumisound`)
-Comprueba contra [`SHA256SUMS.txt`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.1-lumisound/SHA256SUMS.txt) en PowerShell:
+### Verificar integridad (`v1.1.2-lumisound`)
+Comprueba contra [`SHA256SUMS.txt`](https://github.com/ISaicargI/LumiSound/releases/download/v1.1.2-lumisound/SHA256SUMS.txt) en PowerShell:
 ```powershell
-Get-FileHash .\LumiSound-v1.1.1-lumisound-win-x64-Setup.exe -Algorithm SHA256
-# Esperado: 97ECDAF3C4BA09CD4ED550DBD5587C986C42496A0D2F4BA157827B89D5B784ED
+Get-FileHash .\LumiSound-v1.1.2-lumisound-win-x64-Setup.exe -Algorithm SHA256
 ```
-- SHA-256 del ZIP portable: `25D640CF53983FF2A8A8FD2ADD9D6E0B3CBDEE52D94D7C00AC9EE468F67A8552`
 
 > **Nota sobre Windows SmartScreen:** Al ser un proyecto independiente de c&oacute;digo abierto sin certificado comercial EV de pago, Windows puede mostrar una advertencia inicial (*"Windows protegi&oacute; su PC"* &rarr; *M&aacute;s informaci&oacute;n &rarr; Ejecutar de todas formas*). Todos los binarios oficiales se compilan p&uacute;blicamente mediante **GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) con sumas SHA-256 verificables.
 

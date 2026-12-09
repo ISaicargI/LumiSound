@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
 
 PackageIdentifier: ISaicargI.LumiSound
-PackageVersion: 1.1.1
+PackageVersion: 1.1.2
 PackageLocale: es-ES
 Publisher: Alan Vázquez Cruz (ISaicargI)
 PublisherUrl: https://github.com/ISaicargI
@@ -15,6 +15,6 @@ ShortDescription: Central de audio para Windows 11, mezclador por app, control d
 Description: |-
   LumiSound es una central de audio y flyout multimedia open source (GPL v3) para Windows 11 basada en FluentFlyout con estética Obsidian + Cyan.
   Incluye mezclador por aplicación agrupado por proceso, ruteo persistente de salida por app en 1 clic, silencio rápido y ganancia de micrófono, control SMTC multi-fuente, búsqueda y cola en vivo de YouTube Music Desktop, integración automática con SteelSeries Sonar y la mascota vectorial Lumi reactiva al audio, sin telemetría.
-ReleaseNotesUrl: https://github.com/ISaicargI/LumiSound/releases/tag/v1.1.1-lumisound
+ReleaseNotesUrl: https://github.com/ISaicargI/LumiSound/releases/tag/v1.1.2-lumisound
 ManifestType: locale
 ManifestVersion: 1.6.0
