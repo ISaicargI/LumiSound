@@ -23,6 +23,7 @@ public static class LocalizationManager
     private static readonly Dictionary<string, string> _supportedLanguages = new()
     {
         { "System", "system" },
+        { "Español", "es" },
         { "English", "en-US" },
         { "العربية", "ar" },                // Arabic
         { "català", "ca" },                 // Catalan
@@ -45,7 +46,6 @@ public static class LocalizationManager
         { "Português (Brasil)", "pt-BR" },  // Portuguese (Brazil)
         { "Русский", "ru" },                // Russian
         { "slovenčina", "sk" },             // Slovak
-        { "Español", "es" },                // Spanish
         { "தமிழ்", "ta" },                  // Tamil
         { "ไทย", "th" },                    // Thai
         { "Türkçe", "tr" },                 // Turkish

@@ -1,4 +1,5 @@
 // Copyright (c) 2024-2026 The FluentFlyout Authors
+// Copyright (c) 2026 Alan Vázquez Cruz (ISaicargI)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using FluentFlyout.Classes.Settings;
@@ -16,11 +17,11 @@ namespace FluentFlyoutWPF.Pages;
 public partial class SystemPage : Page
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
     public SystemPage()
     {
         InitializeComponent();
         DataContext = SettingsManager.Current;
-        UpdateMonitorList();
     }
 
     private void StartupSwitch_Click(object sender, RoutedEventArgs e)
@@ -34,8 +35,14 @@ public partial class SystemPage : Page
         {
             using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
             if (key == null) return;
-            const string appName = "FluentFlyout";
+            const string appName = "LumiSound";
             var executablePath = Environment.ProcessPath;
+
+            // Clean up legacy upstream startup entry if present
+            if (key.GetValue("FluentFlyout") != null)
+            {
+                key.DeleteValue("FluentFlyout", false);
+            }
 
             if (enable)
             {
@@ -77,7 +84,7 @@ public partial class SystemPage : Page
 
     private void ToggleSwitch_Click(object sender, RoutedEventArgs e)
     {
-        bool isChecked = (bool)NIconHideSwitch.IsChecked;
+        bool isChecked = NIconHideSwitch.IsChecked ?? false;
 
         MainWindow mainWindow = (MainWindow)Application.Current.MainWindow;
 
@@ -91,20 +98,11 @@ public partial class SystemPage : Page
         }
     }
 
-    private void UpdateMonitorList()
+    private void ExportButton_Click(object sender, RoutedEventArgs e)
     {
-        MonitorUtil.UpdateMonitorList(
-            FlyoutSelectedMonitorComboBox,
-            () => SettingsManager.Current.FlyoutSelectedMonitor,
-            value => SettingsManager.Current.FlyoutSelectedMonitor = value);
-    }
-
-
-    private async void ExportButton_Click(object sender, System.Windows.RoutedEventArgs e)
-    {
-        var saveFileDialog = new Microsoft.Win32.SaveFileDialog
+        var saveFileDialog = new SaveFileDialog
         {
-            FileName = $"FluentFlyout_Settings_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}",
+            FileName = $"LumiSound_Settings_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}",
             DefaultExt = ".xml",
             Filter = "XML Files (*.xml)|*.xml|All Files (*.*)|*.*"
         };
@@ -115,10 +113,10 @@ public partial class SystemPage : Page
             {
                 SettingsManager.SaveSettings(saveFileDialog.FileName);
 
-                Wpf.Ui.Controls.MessageBox messageBox = new()
+                MessageBox messageBox = new()
                 {
-                    Title = Application.Current.FindResource("ExportSuccessful").ToString(),
-                    Content = Application.Current.FindResource("SettingsExportedSuccessfully").ToString(),
+                    Title = Application.Current.FindResource("ExportSuccessful")?.ToString() ?? "OK",
+                    Content = Application.Current.FindResource("SettingsExportedSuccessfully")?.ToString() ?? "Exported.",
                     CloseButtonText = "OK",
                 };
 
@@ -128,10 +126,10 @@ public partial class SystemPage : Page
             {
                 Logger.Error(ex, "Error exporting settings");
 
-                Wpf.Ui.Controls.MessageBox messageBox = new()
+                MessageBox messageBox = new()
                 {
-                    Title = Application.Current.FindResource("ExportFailed").ToString(),
-                    Content = Application.Current.FindResource("FailedToExportSettings").ToString(),
+                    Title = Application.Current.FindResource("ExportFailed")?.ToString() ?? "Error",
+                    Content = Application.Current.FindResource("FailedToExportSettings")?.ToString() ?? ex.Message,
                     CloseButtonText = "OK",
                 };
 
@@ -140,9 +138,9 @@ public partial class SystemPage : Page
         }
     }
 
-    private async void ImportButton_Click(object sender, System.Windows.RoutedEventArgs e)
+    private async void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        var openFileDialog = new Microsoft.Win32.OpenFileDialog
+        var openFileDialog = new OpenFileDialog
         {
             DefaultExt = ".xml",
             Filter = "XML Files (*.xml)|*.xml|All Files (*.*)|*.*"
@@ -150,10 +148,10 @@ public partial class SystemPage : Page
 
         if (openFileDialog.ShowDialog() == true)
         {
-            Wpf.Ui.Controls.MessageBox confirmBox = new()
+            MessageBox confirmBox = new()
             {
-                Title = Application.Current.FindResource("ImportSettings").ToString(),
-                Content = Application.Current.FindResource("ImportSettingsWarning").ToString(),
+                Title = Application.Current.FindResource("ImportSettings")?.ToString() ?? "Import",
+                Content = Application.Current.FindResource("ImportSettingsWarning")?.ToString() ?? "Continue?",
                 CloseButtonText = "No",
                 SecondaryButtonText = "Yes",
             };
@@ -167,27 +165,28 @@ public partial class SystemPage : Page
                     SettingsManager.RestoreSettings(openFileDialog.FileName);
                     SettingsManager.SaveSettings();
 
-                    Wpf.Ui.Controls.MessageBox messageBox = new()
+                    MessageBox messageBox = new()
                     {
-                        Title = Application.Current.FindResource("ImportSuccessful").ToString(),
-                        Content = Application.Current.FindResource("SettingsImportedSuccessfully").ToString(),
+                        Title = Application.Current.FindResource("ImportSuccessful")?.ToString() ?? "OK",
+                        Content = Application.Current.FindResource("SettingsImportedSuccessfully")?.ToString() ?? "Imported.",
                         CloseButtonText = "OK",
                     };
 
                     _ = messageBox.ShowDialogAsync();
 
-                    // Restart the application
                     Application.Current.Shutdown();
-                    System.Diagnostics.Process.Start(System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName);
+                    var exePath = Environment.ProcessPath;
+                    if (!string.IsNullOrEmpty(exePath))
+                        Process.Start(exePath);
                 }
                 catch (Exception ex)
                 {
                     Logger.Error(ex, "Error importing settings");
 
-                    Wpf.Ui.Controls.MessageBox messageBox = new()
+                    MessageBox messageBox = new()
                     {
-                        Title = Application.Current.FindResource("ImportFailed").ToString(),
-                        Content = Application.Current.FindResource("FailedToImportSettings").ToString(),
+                        Title = Application.Current.FindResource("ImportFailed")?.ToString() ?? "Error",
+                        Content = Application.Current.FindResource("FailedToImportSettings")?.ToString() ?? ex.Message,
                         CloseButtonText = "OK",
                     };
 
@@ -197,13 +196,34 @@ public partial class SystemPage : Page
         }
     }
 
-    private void AppFiltering_Click(object sender, System.Windows.RoutedEventArgs e)
+    private async void ResetDefaults_Click(object sender, RoutedEventArgs e)
     {
-        SettingsWindow.NavigateToPage(typeof(AppFilteringPage));
+        MessageBox confirmBox = new()
+        {
+            Title = Application.Current.TryFindResource("ResetDefaultsConfirmTitle")?.ToString() ?? "Reset",
+            Content = Application.Current.TryFindResource("ResetDefaultsConfirmMsg")?.ToString() ?? "Restore defaults?",
+            CloseButtonText = "No",
+            SecondaryButtonText = "Yes",
+        };
+
+        var result = await confirmBox.ShowDialogAsync();
+        if (result == Wpf.Ui.Controls.MessageBoxResult.Secondary)
+        {
+            SettingsManager.Current.ResetToDefaults();
+            SettingsWindow.NavigateToPage(typeof(SystemPage));
+
+            MessageBox doneBox = new()
+            {
+                Title = Application.Current.TryFindResource("ResetDefaultsConfirmTitle")?.ToString() ?? "Reset",
+                Content = Application.Current.TryFindResource("ResetDefaultsDoneMsg")?.ToString() ?? "Done.",
+                CloseButtonText = "OK",
+            };
+            _ = doneBox.ShowDialogAsync();
+        }
     }
 
-    private void Advanced_Click(object sender, System.Windows.RoutedEventArgs e)
+    private void AppFiltering_Click(object sender, RoutedEventArgs e)
     {
-        SettingsWindow.NavigateToPage(typeof(AdvancedPage));
+        SettingsWindow.NavigateToPage(typeof(AppFilteringPage));
     }
 }

@@ -73,7 +73,7 @@ public partial class SettingsWindow : FluentWindow
         Closed += (s, e) => instance = null;
         DataContext = SettingsManager.Current;
 
-        RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, false);
+        RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, true);
     }
 
     public static void ShowInstance(string? navigationPage = null)
@@ -208,20 +208,17 @@ public partial class SettingsWindow : FluentWindow
 
     private async void SettingsWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        RootNavigation.IsPaneOpen = false;
+        RootNavigation.IsPaneOpen = true;
 
         _currentPageType = typeof(HomePage);
         RootNavigation.Navigate(_currentPageType);
 
-        // wrkaround for WPF-UI NavigationView theme change bug:
+        // workaround for WPF-UI NavigationView theme change bug:
         // force pane initialization by toggling it once to prevent width corruption on theme changes
-        // not sure why this has to be done
         await Task.Delay(100);
-        RootNavigation.IsPaneOpen = true;
-        await Task.Delay(10);
         RootNavigation.IsPaneOpen = false;
-
-        LicenseManager.GetPremiumProductInfo();
+        await Task.Delay(10);
+        RootNavigation.IsPaneOpen = true;
 
         RootNavigation.Navigated += (s, args) =>
         {
@@ -260,6 +257,8 @@ public partial class SettingsWindow : FluentWindow
             {
                 await Dispatcher.InvokeAsync(() =>
                 {
+                    if (_currentPageType != null)
+                        RootNavigation.Navigate(_currentPageType);
                     BuildSearchItems();
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
             }

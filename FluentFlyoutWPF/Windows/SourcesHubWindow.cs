@@ -25,6 +25,8 @@ namespace FluentFlyoutWPF.Windows;
 public class SourcesHubWindow : Window
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    private static bool IsSpanish => string.Equals(FluentFlyout.Classes.LocalizationManager.LanguageCode, "es", StringComparison.OrdinalIgnoreCase);
+    private static string Tr(string es, string en) => IsSpanish ? es : en;
     private static readonly FontFamily FluentIconsFont = new("Segoe Fluent Icons");
 
     private static readonly Color BgWindow = Color.FromArgb(0xF5, 0x16, 0x16, 0x18);
@@ -210,7 +212,7 @@ public class SourcesHubWindow : Window
             Cursor = Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = SettingsManager.Current.LumiMascotEnabled ? Visibility.Visible : Visibility.Collapsed,
-            ToolTip = "Clic para personalizar a Lumi",
+            ToolTip = Tr("Clic para personalizar a Lumi", "Click to customize Lumi"),
             Child = new AmongUsWalkerControl
             {
                 Width = 26,
@@ -232,7 +234,7 @@ public class SourcesHubWindow : Window
         titleGroup.Children.Add(amongUsBtn);
         titleGroup.Children.Add(new TextBlock
         {
-            Text = "Central de Audio",
+            Text = Tr("Central de Audio", "Audio Hub"),
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(TextPrimary),
@@ -241,7 +243,7 @@ public class SourcesHubWindow : Window
 
         _countBadgeText = new TextBlock
         {
-            Text = "0 fuentes",
+            Text = Tr("0 fuentes", "0 sources"),
             FontSize = 10,
             FontWeight = FontWeights.Medium,
             Foreground = new SolidColorBrush(TextSecondary)
@@ -260,7 +262,7 @@ public class SourcesHubWindow : Window
         pinnedStack.Children.Add(MakeGlyph("\uE718", 9.5, CyanAccent));
         pinnedStack.Children.Add(new TextBlock
         {
-            Text = "Fijado ×",
+            Text = Tr("Fijado ×", "Pinned ×"),
             FontSize = 9.5,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(CyanAccent),
@@ -277,7 +279,7 @@ public class SourcesHubWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
             Visibility = Visibility.Collapsed,
-            ToolTip = "Volver a Prioridad Automática",
+            ToolTip = Tr("Volver a Prioridad Automática", "Return to Auto Priority"),
             Child = pinnedStack
         };
         _pinnedPill.PreviewMouseLeftButtonDown += (_, ev) =>
@@ -305,7 +307,7 @@ public class SourcesHubWindow : Window
 
         _mediaTabText = new TextBlock
         {
-            Text = "Multimedia",
+            Text = Tr("Multimedia", "Media"),
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(TextOnCyan),
@@ -330,7 +332,7 @@ public class SourcesHubWindow : Window
         _mixerTabIcon.Margin = new Thickness(0, 0, 4, 0);
         _mixerTabText = new TextBlock
         {
-            Text = "Mezclador",
+            Text = Tr("Mezclador", "Mixer"),
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(TextSecondary),
@@ -345,7 +347,7 @@ public class SourcesHubWindow : Window
             Padding = new Thickness(8, 4, 8, 4),
             Margin = new Thickness(2, 0, 0, 0),
             Cursor = Cursors.Hand,
-            ToolTip = "Mezclador por app y cambio de salida de audio",
+            ToolTip = Tr("Mezclador por app y cambio de salida de audio", "Per-app mixer & audio output switcher"),
             Child = mixerChipStack
         };
         _mixerTabChip.PreviewMouseLeftButtonDown += (_, ev) =>
@@ -368,7 +370,7 @@ public class SourcesHubWindow : Window
         colorBarHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         colorBarHeader.Children.Add(new TextBlock
         {
-            Text = "Color de Lumi",
+            Text = Tr("Color de Lumi", "Lumi Color"),
             FontSize = 10.5,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(TextSecondary),
@@ -379,7 +381,7 @@ public class SourcesHubWindow : Window
         hpIcon.Margin = new Thickness(0, 0, 4, 0);
         var hpLabel = new TextBlock
         {
-            Text = "Audífonos",
+            Text = Tr("Audífonos", "Headphones"),
             FontSize = 9.5,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
@@ -395,7 +397,7 @@ public class SourcesHubWindow : Window
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Mostrar u ocultar audífonos en Lumi",
+            ToolTip = Tr("Mostrar u ocultar audífonos en Lumi", "Show or hide Lumi's headphones"),
             Child = hpStack
         };
         void RefreshHpToggleStyle()
@@ -424,7 +426,7 @@ public class SourcesHubWindow : Window
             CornerRadius = new CornerRadius(5),
             Background = Brushes.Transparent,
             Cursor = Cursors.Hand,
-            ToolTip = "Cerrar selector de color",
+            ToolTip = Tr("Cerrar selector de color", "Close color picker"),
             Child = MakeGlyph("\uE711", 9.5, TextSecondary)
         };
         closeColorBarBtn.MouseEnter += (_, _) => closeColorBarBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -544,7 +546,7 @@ public class SourcesHubWindow : Window
 
         _searchPlaceholder = new TextBlock
         {
-            Text = "Buscar canción o artista en YTM...",
+            Text = Tr("Buscar canción o artista en YTM...", "Search song or artist in YTM..."),
             FontSize = 11.5,
             Foreground = new SolidColorBrush(TextMuted),
             VerticalAlignment = VerticalAlignment.Center,
@@ -562,7 +564,7 @@ public class SourcesHubWindow : Window
             Visibility = Visibility.Collapsed,
             Margin = new Thickness(2, 0, 4, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Limpiar búsqueda",
+            ToolTip = Tr("Limpiar búsqueda", "Clear search"),
             Child = MakeGlyph("\uE711", 9.5, TextSecondary)
         };
         _clearSearchBtn.PreviewMouseLeftButtonDown += (_, ev) =>
@@ -640,8 +642,8 @@ public class SourcesHubWindow : Window
                 Cursor = Cursors.Hand,
                 BorderThickness = new Thickness(1),
                 ToolTip = appKey == "YTM"
-                    ? "Buscar y reproducir al instante en YouTube Music"
-                    : $"Buscar catálogo y abrir en {appKey}",
+                    ? Tr("Buscar y reproducir al instante en YouTube Music", "Search & play instantly in YouTube Music")
+                    : Tr($"Buscar catálogo y abrir en {appKey}", $"Search catalog & open in {appKey}"),
                 Child = txt
             };
             string captured = appKey;
@@ -747,7 +749,7 @@ public class SourcesHubWindow : Window
             Margin = new Thickness(-6, 0, 4, 0),
             Cursor = Cursors.Hand,
             HorizontalAlignment = HorizontalAlignment.Left,
-            ToolTip = "Abrir mezclador y cambiar salida de audio",
+            ToolTip = Tr("Abrir mezclador y cambiar salida de audio", "Open mixer & switch audio output"),
             Child = outStack
         };
         footerOutBtn.MouseEnter += (_, _) => footerOutBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -774,7 +776,7 @@ public class SourcesHubWindow : Window
             BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 0, 6, 0),
             Cursor = Cursors.Hand,
-            ToolTip = "Silenciar / Activar micrófono",
+            ToolTip = Tr("Silenciar / Activar micrófono", "Mute / Unmute microphone"),
             Child = _micFooterGlyph
         };
         _micFooterBtn.MouseEnter += (_, _) =>
@@ -799,7 +801,7 @@ public class SourcesHubWindow : Window
 
         if (SettingsManager.Current.LumiSonarIntegrationEnabled && YtMusicApiBridge.IsSteelSeriesInstalled())
         {
-            var sonarBtn = MakeFooterPillButton("\uE9E9", "Sonar", "Abrir SteelSeries GG", () =>
+            var sonarBtn = MakeFooterPillButton("\uE9E9", "Sonar", Tr("Abrir SteelSeries GG", "Open SteelSeries GG"), () =>
             {
                 YtMusicApiBridge.LaunchSteelSeriesGG();
             });
@@ -807,7 +809,7 @@ public class SourcesHubWindow : Window
             footerBtns.Children.Add(sonarBtn);
         }
 
-        var settingsBtn = MakeFooterPillButton("\uE713", null, "Ajustes de LumiSound", () =>
+        var settingsBtn = MakeFooterPillButton("\uE713", null, Tr("Ajustes de LumiSound", "LumiSound Settings"), () =>
         {
             try { SettingsWindow.ShowInstance(); } catch { }
             Close();
@@ -890,7 +892,7 @@ public class SourcesHubWindow : Window
             _micFooterGlyph.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0x71, 0x85));
             _micFooterBtn.Background = new SolidColorBrush(Color.FromArgb(0x28, 0xFB, 0x71, 0x85));
             _micFooterBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xFB, 0x71, 0x85));
-            _micFooterBtn.ToolTip = $"Micrófono silenciado ({mic.ShortName}) — Clic para activar";
+            _micFooterBtn.ToolTip = Tr($"Micrófono silenciado ({mic.ShortName}) — Clic para activar", $"Microphone muted ({mic.ShortName}) — Click to unmute");
         }
         else
         {
@@ -898,7 +900,7 @@ public class SourcesHubWindow : Window
             _micFooterGlyph.Foreground = new SolidColorBrush(TextSecondary);
             _micFooterBtn.Background = new SolidColorBrush(BgBtnIdle);
             _micFooterBtn.BorderBrush = Brushes.Transparent;
-            _micFooterBtn.ToolTip = $"Micrófono activo ({mic.ShortName}) — Clic para silenciar";
+            _micFooterBtn.ToolTip = Tr($"Micrófono activo ({mic.ShortName}) — Clic para silenciar", $"Microphone active ({mic.ShortName}) — Click to mute");
         }
     }
 
@@ -1132,9 +1134,9 @@ public class SourcesHubWindow : Window
 
         _searchPlaceholder.Text = _selectedSearchApp switch
         {
-            "Spotify" => "Buscar canción o artista en Spotify...",
-            "Amazon" => "Buscar canción o artista en Amazon Music...",
-            _ => "Buscar canción o artista en YTM..."
+            "Spotify" => Tr("Buscar canción o artista en Spotify...", "Search song or artist in Spotify..."),
+            "Amazon" => Tr("Buscar canción o artista en Amazon Music...", "Search song or artist in Amazon Music..."),
+            _ => Tr("Buscar canción o artista en YTM...", "Search song or artist in YTM...")
         };
     }
 
@@ -1153,7 +1155,7 @@ public class SourcesHubWindow : Window
         _searchResultsScroll.Visibility = Visibility.Visible;
         _searchResultsPanel.Children.Add(new TextBlock
         {
-            Text = "Buscando en YouTube Music...",
+            Text = Tr("Buscando en YouTube Music...", "Searching YouTube Music..."),
             FontSize = 11,
             Foreground = new SolidColorBrush(CyanAccent),
             Margin = new Thickness(2, 2, 2, 4)
@@ -1182,7 +1184,7 @@ public class SourcesHubWindow : Window
         {
             _searchResultsPanel.Children.Add(new TextBlock
             {
-                Text = "Sin resultados o no se pudo conectar con YouTube Music.",
+                Text = Tr("Sin resultados o no se pudo conectar con YouTube Music.", "No results or could not connect to YouTube Music."),
                 FontSize = 11,
                 Foreground = new SolidColorBrush(TextSecondary),
                 Margin = new Thickness(2, 2, 2, 4)
@@ -1223,14 +1225,14 @@ public class SourcesHubWindow : Window
                     string vidToPlay = song.VideoId;
                     if (string.IsNullOrWhiteSpace(vidToPlay))
                     {
-                        ShowStatusBanner($"Buscando mejor canción de {song.Title}...");
-                        var subResults = await YtMusicApiBridge.SearchSongsAsync($"{song.Title} canción");
+                        ShowStatusBanner(Tr($"Buscando mejor canción de {song.Title}...", $"Finding top track by {song.Title}..."));
+                        var subResults = await YtMusicApiBridge.SearchSongsAsync($"{song.Title} song");
                         vidToPlay = subResults.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.VideoId))?.VideoId ?? "";
                     }
 
                     if (string.IsNullOrWhiteSpace(vidToPlay))
                     {
-                        ShowStatusBanner("No se encontró un tema reproducible para ese artista.", isError: true);
+                        ShowStatusBanner(Tr("No se encontró un tema reproducible para ese artista.", "No playable track found for that artist."), isError: true);
                         return;
                     }
 
@@ -1248,7 +1250,7 @@ public class SourcesHubWindow : Window
 
                 if (!ok)
                 {
-                    ShowStatusBanner("No se pudo reproducir la canción en YouTube Music.", isError: true);
+                    ShowStatusBanner(Tr("No se pudo reproducir la canción en YouTube Music.", "Could not play the song in YouTube Music."), isError: true);
                     return;
                 }
 
@@ -1283,7 +1285,7 @@ public class SourcesHubWindow : Window
         _searchResultsScroll.Visibility = Visibility.Visible;
         _searchResultsPanel.Children.Add(new TextBlock
         {
-            Text = $"Buscando catálogo para {targetApp}...",
+            Text = Tr($"Buscando catálogo para {targetApp}...", $"Searching catalog for {targetApp}..."),
             FontSize = 11,
             Foreground = new SolidColorBrush(CyanAccent),
             Margin = new Thickness(2, 2, 2, 4)
@@ -1309,8 +1311,8 @@ public class SourcesHubWindow : Window
         directGrid.Children.Add(new TextBlock
         {
             Text = targetApp == "Spotify"
-                ? $"Abrir búsqueda \"{query.Trim()}\" en Spotify"
-                : $"Abrir Amazon Music y copiar \"{query.Trim()}\"",
+                ? Tr($"Abrir búsqueda \"{query.Trim()}\" en Spotify", $"Open \"{query.Trim()}\" search in Spotify")
+                : Tr($"Abrir Amazon Music y copiar \"{query.Trim()}\"", $"Open Amazon Music & copy \"{query.Trim()}\""),
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(CyanAccent),
@@ -1345,7 +1347,7 @@ public class SourcesHubWindow : Window
     {
         if (targetApp == "Spotify")
         {
-            ShowStatusBanner("Abriendo Spotify con tu búsqueda...");
+            ShowStatusBanner(Tr("Abriendo Spotify con tu búsqueda...", "Opening Spotify with your search..."));
             await YtMusicApiBridge.LaunchAndSearchSpotifyAsync(cleanQuery);
             _searchBox.Text = "";
             _searchResultsPanel.Children.Clear();
@@ -1357,13 +1359,13 @@ public class SourcesHubWindow : Window
             if (openWebFallback)
             {
                 YtMusicApiBridge.LaunchNativeAmazonMusic(cleanQuery, openWebFallback: true);
-                ShowStatusBanner($"Abriendo Amazon Music Web para \"{cleanQuery}\"...");
+                ShowStatusBanner(Tr($"Abriendo Amazon Music Web para \"{cleanQuery}\"...", $"Opening Amazon Music Web for \"{cleanQuery}\"..."));
             }
             else
             {
                 try { Clipboard.SetText(cleanQuery); } catch { }
                 YtMusicApiBridge.LaunchNativeAmazonMusic(cleanQuery, openWebFallback: false);
-                ShowStatusBanner($"Amazon Music abierto • \"{cleanQuery}\" copiado (Ctrl+V para buscar)");
+                ShowStatusBanner(Tr($"Amazon Music abierto • \"{cleanQuery}\" copiado (Ctrl+V para buscar)", $"Amazon Music opened • \"{cleanQuery}\" copied (Ctrl+V to search)"));
             }
         }
     }
@@ -1462,7 +1464,7 @@ public class SourcesHubWindow : Window
                 CornerRadius = new CornerRadius(6),
                 Background = new SolidColorBrush(BgBtnIdle),
                 Margin = new Thickness(0, 0, 5, 0),
-                ToolTip = "Agregar a la fila (sin interrumpir)",
+                ToolTip = Tr("Agregar a la fila (sin interrumpir)", "Add to queue (without interrupting)"),
                 Child = queueGlyph
             };
             queueBtn.MouseEnter += (_, _) => queueBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -1486,7 +1488,7 @@ public class SourcesHubWindow : Window
                 CornerRadius = new CornerRadius(6),
                 Background = new SolidColorBrush(BgBtnIdle),
                 Margin = new Thickness(0, 0, 5, 0),
-                ToolTip = "Abrir búsqueda en Amazon Music Web",
+                ToolTip = Tr("Abrir búsqueda en Amazon Music Web", "Open search in Amazon Music Web"),
                 Child = MakeGlyph("\uE774", 11, TextSecondary)
             };
             webBtn.MouseEnter += (_, _) => webBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -1506,7 +1508,7 @@ public class SourcesHubWindow : Window
             Height = 26,
             CornerRadius = new CornerRadius(6),
             Background = new SolidColorBrush(CyanAccent),
-            ToolTip = appMode == "YTM" ? "Reproducir ahora" : $"Abrir en {appMode}",
+            ToolTip = appMode == "YTM" ? Tr("Reproducir ahora", "Play now") : Tr($"Abrir en {appMode}", $"Open in {appMode}"),
             Child = actionGlyph
         };
         actions.Children.Add(playBadge);
@@ -1555,7 +1557,7 @@ public class SourcesHubWindow : Window
         bool isAuto = string.IsNullOrEmpty(pinnedId);
         _pinnedPill.Visibility = isAuto ? Visibility.Collapsed : Visibility.Visible;
 
-        _countBadgeText.Text = sessions.Count == 1 ? "1 fuente" : $"{sessions.Count} fuentes";
+        _countBadgeText.Text = sessions.Count == 1 ? Tr("1 fuente", "1 source") : Tr($"{sessions.Count} fuentes", $"{sessions.Count} sources");
 
         if (sessions.Count == 0)
         {
@@ -1576,7 +1578,7 @@ public class SourcesHubWindow : Window
                 Padding = new Thickness(14, 16, 14, 16),
                 Child = new TextBlock
                 {
-                    Text = "Sin fuentes multimedia activas en este momento.",
+                    Text = Tr("Sin fuentes multimedia activas en este momento.", "No active media sources right now."),
                     FontSize = 11.5,
                     Foreground = new SolidColorBrush(TextSecondary),
                     HorizontalAlignment = HorizontalAlignment.Center
@@ -1592,7 +1594,7 @@ public class SourcesHubWindow : Window
             var ch = YtMusicApiBridge.ResolveAudioChannel(sid, byPid, byName);
             string? procName = YtMusicApiBridge.ResolveProcessNameForSession(sid);
             bool playing = false;
-            string title = "Sin título";
+            string title = Tr("Sin título", "Untitled");
             string artist = string.Empty;
             GlobalSystemMediaTransportControlsSessionPlaybackInfo? pb = null;
             GlobalSystemMediaTransportControlsSessionTimelineProperties? tl = null;
@@ -1636,7 +1638,7 @@ public class SourcesHubWindow : Window
                 Session = s,
                 SessionId = sid,
                 ProcessName = procName ?? string.Empty,
-                Channel = ch?.ChannelBadge ?? "CANAL MULTIMEDIA",
+                Channel = ch?.ChannelBadge ?? Tr("CANAL MULTIMEDIA", "MEDIA CHANNEL"),
                 SortOrder = ch?.SortOrder ?? 50,
                 AudioInfo = ch,
                 IsPlaying = playing,
@@ -1800,7 +1802,7 @@ public class SourcesHubWindow : Window
         string browserLabel = primary.ProcessName.ToUpperInvariant();
         cardStack.Children.Add(new TextBlock
         {
-            Text = $"PESTAÑAS / VIDEOS EN {browserLabel} ({browserSessions.Count})",
+            Text = Tr($"PESTAÑAS / VIDEOS EN {browserLabel} ({browserSessions.Count})", $"TABS / VIDEOS IN {browserLabel} ({browserSessions.Count})"),
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(TextMuted),
@@ -1853,7 +1855,7 @@ public class SourcesHubWindow : Window
             });
             txtStack.Children.Add(new TextBlock
             {
-                Text = sub.IsPlaying ? "Reproduciendo ahora" : (isCur ? "En barra inferior" : "En pausa"),
+                Text = sub.IsPlaying ? Tr("Reproduciendo ahora", "Playing now") : (isCur ? Tr("En barra inferior", "Active in widget") : Tr("En pausa", "Paused")),
                 FontSize = 9,
                 Foreground = new SolidColorBrush(sub.IsPlaying ? CyanAccent : TextMuted)
             });
@@ -1867,7 +1869,7 @@ public class SourcesHubWindow : Window
                 CornerRadius = new CornerRadius(5),
                 Background = new SolidColorBrush(sub.IsPlaying ? CyanAccent : BgBtnIdle),
                 Margin = new Thickness(6, 0, 0, 0),
-                ToolTip = sub.IsPlaying ? "Pausar y cambiar" : "Reproducir y poner al frente en la barra",
+                ToolTip = sub.IsPlaying ? Tr("Pausar y cambiar", "Pause & switch") : Tr("Reproducir y poner al frente en la barra", "Play & bring to taskbar"),
                 Child = MakeGlyph(sub.IsPlaying ? "\uE769" : "\uE768", 10, sub.IsPlaying ? TextOnCyan : TextPrimary)
             };
             subPlayBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
@@ -2033,7 +2035,7 @@ public class SourcesHubWindow : Window
         {
             topMeta.Children.Add(new TextBlock
             {
-                Text = "  •  Fijado",
+                Text = Tr("  •  Fijado", "  •  Pinned"),
                 FontSize = 9.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(CyanAccent)
@@ -2065,7 +2067,7 @@ public class SourcesHubWindow : Window
 
         var rightBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
 
-        var openBtn = MakeIconSquareBtn("\uE8A7", false, "Traer aplicación al frente", 26);
+        var openBtn = MakeIconSquareBtn("\uE8A7", false, Tr("Traer aplicación al frente", "Bring app to front"), 26);
         openBtn.Margin = new Thickness(0, 0, 5, 0);
         openBtn.PreviewMouseLeftButtonDown += (_, ev) =>
         {
@@ -2074,7 +2076,7 @@ public class SourcesHubWindow : Window
         };
         rightBtns.Children.Add(openBtn);
 
-        var moreBtn = MakeIconSquareBtn("\uE712", false, isPinned ? "Más opciones (Fijado en barra)" : "Más opciones", 26);
+        var moreBtn = MakeIconSquareBtn("\uE712", false, isPinned ? Tr("Más opciones (Fijado en barra)", "More options (Pinned)") : Tr("Más opciones", "More options"), 26);
         if (isPinned)
         {
             moreBtn.BorderBrush = new SolidColorBrush(CyanAccent);
@@ -2100,7 +2102,7 @@ public class SourcesHubWindow : Window
             HorizontalAlignment = HorizontalAlignment.Left
         };
 
-        var prevBtn = MakeIconSquareBtn("\uE892", false, "Anterior", 30, 26);
+        var prevBtn = MakeIconSquareBtn("\uE892", false, Tr("Anterior", "Previous"), 30, 26);
         prevBtn.Margin = new Thickness(0, 0, 6, 0);
         prevBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
         {
@@ -2119,7 +2121,7 @@ public class SourcesHubWindow : Window
         };
         controlsRow.Children.Add(prevBtn);
 
-        var playBtn = MakeIconSquareBtn(snap.IsPlaying ? "\uE769" : "\uE768", snap.IsPlaying, snap.IsPlaying ? "Pausar" : "Reproducir", 34, 26);
+        var playBtn = MakeIconSquareBtn(snap.IsPlaying ? "\uE769" : "\uE768", snap.IsPlaying, snap.IsPlaying ? Tr("Pausar", "Pause") : Tr("Reproducir", "Play"), 34, 26);
         playBtn.Margin = new Thickness(0, 0, 6, 0);
         playBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
         {
@@ -2138,7 +2140,7 @@ public class SourcesHubWindow : Window
         };
         controlsRow.Children.Add(playBtn);
 
-        var nextBtn = MakeIconSquareBtn("\uE893", false, "Siguiente", 30, 26);
+        var nextBtn = MakeIconSquareBtn("\uE893", false, Tr("Siguiente", "Next"), 30, 26);
         nextBtn.Margin = new Thickness(0, 0, 6, 0);
         nextBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
         {
@@ -2175,7 +2177,7 @@ public class SourcesHubWindow : Window
                 repGlyph = mode == MediaPlaybackAutoRepeatMode.Track ? "\uE8ED" : "\uE8EE";
             }
 
-            var repeatBtn = MakeIconSquareBtn(repGlyph, repOn, "Repetir", 30, 26);
+            var repeatBtn = MakeIconSquareBtn(repGlyph, repOn, Tr("Repetir", "Repeat"), 30, 26);
             repeatBtn.Margin = new Thickness(0, 0, 6, 0);
             repeatBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
             {
@@ -2212,7 +2214,7 @@ public class SourcesHubWindow : Window
                 ? (_cachedYtmShuffle == true)
                 : (snap.PlaybackInfo?.IsShuffleActive == true);
 
-            var shuffleBtn = MakeIconSquareBtn("\uE8B1", shufOn, "Aleatorio", 30, 26);
+            var shuffleBtn = MakeIconSquareBtn("\uE8B1", shufOn, Tr("Aleatorio", "Shuffle"), 30, 26);
             shuffleBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
             {
                 ev.Handled = true;
@@ -2237,7 +2239,7 @@ public class SourcesHubWindow : Window
 
         if (isYtm && SettingsManager.Current.LumiSearchAndQueueEnabled)
         {
-            var queueToggleBtn = MakeIconSquareBtn("\uE90B", _ytmQueueExpanded, "Ver cola de YouTube Music", 30, 26);
+            var queueToggleBtn = MakeIconSquareBtn("\uE90B", _ytmQueueExpanded, Tr("Ver cola de YouTube Music", "Show YouTube Music queue"), 30, 26);
             queueToggleBtn.Margin = new Thickness(6, 0, 0, 0);
             queueToggleBtn.PreviewMouseLeftButtonDown += async (_, ev) =>
             {
@@ -2452,7 +2454,7 @@ public class SourcesHubWindow : Window
 
         header.Children.Add(new TextBlock
         {
-            Text = "COLA DE REPRODUCCIÓN",
+            Text = Tr("COLA DE REPRODUCCIÓN", "PLAYBACK QUEUE"),
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(TextMuted),
@@ -2467,7 +2469,7 @@ public class SourcesHubWindow : Window
             CornerRadius = new CornerRadius(4),
             Background = Brushes.Transparent,
             Cursor = Cursors.Hand,
-            ToolTip = "Actualizar cola",
+            ToolTip = Tr("Actualizar cola", "Refresh queue"),
             Child = refreshBtn
         };
         refreshHost.MouseEnter += (_, _) => refreshHost.Background = new SolidColorBrush(BgBtnHover);
@@ -2491,7 +2493,7 @@ public class SourcesHubWindow : Window
         {
             outer.Children.Add(new TextBlock
             {
-                Text = "Sin elementos en la cola o YTM en espera.",
+                Text = Tr("Sin elementos en la cola o YTM en espera.", "No queue items or YTM idle."),
                 FontSize = 10,
                 Foreground = new SolidColorBrush(TextSecondary),
                 Margin = new Thickness(2, 2, 2, 2)
@@ -2578,7 +2580,7 @@ public class SourcesHubWindow : Window
                     Background = Brushes.Transparent,
                     Margin = new Thickness(2, 0, 0, 0),
                     Cursor = Cursors.Hand,
-                    ToolTip = "Quitar de la cola",
+                    ToolTip = Tr("Quitar de la cola", "Remove from queue"),
                     Child = MakeGlyph("\uE711", 8.5, TextMuted)
                 };
                 removeBtn.MouseEnter += (_, _) => removeBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -2688,7 +2690,7 @@ public class SourcesHubWindow : Window
         {
             menuStack.Children.Add(MakePopupMenuItem(
                 "\uE718",
-                isPinned ? "Quitar fijado" : "Fijar en la barra",
+                isPinned ? Tr("Quitar fijado", "Unpin") : Tr("Fijar en la barra", "Pin to taskbar"),
                 isPinned,
                 () =>
                 {
@@ -2702,7 +2704,7 @@ public class SourcesHubWindow : Window
         {
             menuStack.Children.Add(MakePopupMenuItem(
                 "\uE8EE",
-                "Prioridad Auto",
+                Tr("Prioridad Auto", "Auto Priority"),
                 false,
                 () =>
                 {
@@ -2715,7 +2717,7 @@ public class SourcesHubWindow : Window
         bool isMuted = snap.AudioInfo?.IsMuted ?? (AudioMixerHelper.IsProcessMuted(snap.ProcessName) ?? false);
         menuStack.Children.Add(MakePopupMenuItem(
             isMuted ? "\uE767" : "\uE74F",
-            isMuted ? "Activar sonido" : "Silenciar app",
+            isMuted ? Tr("Activar sonido", "Unmute app") : Tr("Silenciar app", "Mute app"),
             isMuted,
             () =>
             {
@@ -2736,7 +2738,7 @@ public class SourcesHubWindow : Window
 
             menuStack.Children.Add(MakePopupMenuItem(
                 "\uE9E9",
-                "Abrir en Mezclador",
+                Tr("Abrir en Mezclador", "Open in Mixer"),
                 false,
                 () =>
                 {
@@ -2863,7 +2865,7 @@ public class SourcesHubWindow : Window
                 Padding = new Thickness(14, 16, 14, 16),
                 Child = new TextBlock
                 {
-                    Text = "No hay dispositivos de reproducción activos.",
+                    Text = Tr("No hay dispositivos de reproducción activos.", "No active playback devices."),
                     FontSize = 11.5,
                     Foreground = new SolidColorBrush(TextSecondary),
                     HorizontalAlignment = HorizontalAlignment.Center
@@ -2882,7 +2884,7 @@ public class SourcesHubWindow : Window
         {
             _mixerPanel.Children.Add(new TextBlock
             {
-                Text = "OTRAS SALIDAS DE AUDIO",
+                Text = Tr("OTRAS SALIDAS DE AUDIO", "OTHER AUDIO OUTPUTS"),
                 FontSize = 9.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(TextMuted),
@@ -2909,7 +2911,7 @@ public class SourcesHubWindow : Window
         {
             _mixerPanel.Children.Add(new TextBlock
             {
-                Text = "MICRÓFONO / ENTRADA",
+                Text = Tr("MICRÓFONO / ENTRADA", "MICROPHONE / INPUT"),
                 FontSize = 9.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(TextMuted),
@@ -2956,7 +2958,7 @@ public class SourcesHubWindow : Window
                 Padding = new Thickness(7, 2, 7, 2),
                 Child = new TextBlock
                 {
-                    Text = "Predeterminado",
+                    Text = Tr("Predeterminado", "Default"),
                     FontSize = 9.5,
                     FontWeight = FontWeights.SemiBold,
                     Foreground = new SolidColorBrush(TextOnCyan)
@@ -2967,7 +2969,7 @@ public class SourcesHubWindow : Window
         {
             var useText = new TextBlock
             {
-                Text = "Usar salida",
+                Text = Tr("Usar salida", "Set default"),
                 FontSize = 9.5,
                 FontWeight = FontWeights.Medium,
                 Foreground = new SolidColorBrush(TextSecondary)
@@ -2980,7 +2982,7 @@ public class SourcesHubWindow : Window
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(7, 2, 7, 2),
                 Cursor = Cursors.Hand,
-                ToolTip = $"Cambiar salida predeterminada a {dev.FriendlyName}",
+                ToolTip = Tr($"Cambiar salida predeterminada a {dev.FriendlyName}", $"Set {dev.FriendlyName} as default output"),
                 Child = useText
             };
             rolePill.MouseEnter += (_, _) =>
@@ -3021,7 +3023,7 @@ public class SourcesHubWindow : Window
             routeArrow.Margin = new Thickness(0, 0, 5, 0);
             var routeLabel = new TextBlock
             {
-                Text = $"Salida física: {currentPhys?.ShortName ?? "Seleccionar"}",
+                Text = Tr($"Salida física: {currentPhys?.ShortName ?? "Seleccionar"}", $"Physical output: {currentPhys?.ShortName ?? "Select"}"),
                 FontSize = 9.5,
                 FontWeight = FontWeights.Medium,
                 Foreground = new SolidColorBrush(TextSecondary),
@@ -3043,7 +3045,7 @@ public class SourcesHubWindow : Window
                 Margin = new Thickness(0, 0, 0, 7),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Cursor = Cursors.Hand,
-                ToolTip = "Elegir bocina o audífonos físicos para este canal Sonar",
+                ToolTip = Tr("Elegir bocina o audífonos físicos para este canal Sonar", "Choose physical speaker or headphones for this Sonar channel"),
                 Child = routeStack
             };
             routeChip.MouseEnter += (_, _) =>
@@ -3078,12 +3080,12 @@ public class SourcesHubWindow : Window
             Background = new SolidColorBrush(BgBtnIdle),
             Margin = new Thickness(0, 0, 7, 0),
             Cursor = Cursors.Hand,
-            ToolTip = "Silenciar / Activar salida",
+            ToolTip = Tr("Silenciar / Activar salida", "Mute / Unmute output"),
             Child = muteGlyph
         };
         var pctText = new TextBlock
         {
-            Text = localMuted ? "Mudo" : $"{Math.Round(dev.MasterVolume * 100)}%",
+            Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(dev.MasterVolume * 100)}%",
             FontSize = 10.5,
             FontWeight = FontWeights.SemiBold,
             Width = 36,
@@ -3126,7 +3128,7 @@ public class SourcesHubWindow : Window
             AudioMixerHelper.SetDeviceMute(dev.DeviceId, localMuted);
             muteGlyph.Text = localMuted ? "\uE74F" : "\uE767";
             muteGlyph.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
-            pctText.Text = localMuted ? "Mudo" : $"{Math.Round(masterSlider.Value)}%";
+            pctText.Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(masterSlider.Value)}%";
             pctText.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
         };
 
@@ -3150,7 +3152,7 @@ public class SourcesHubWindow : Window
             masterSlider.Value = Math.Round(fresh.MasterVolume * 100);
             muteGlyph.Text = localMuted ? "\uE74F" : "\uE767";
             muteGlyph.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
-            pctText.Text = localMuted ? "Mudo" : $"{Math.Round(fresh.MasterVolume * 100)}%";
+            pctText.Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(fresh.MasterVolume * 100)}%";
             pctText.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
             syncingMaster = false;
         });
@@ -3248,7 +3250,7 @@ public class SourcesHubWindow : Window
             Background = Brushes.Transparent,
             Margin = new Thickness(0, 0, 5, 0),
             Cursor = Cursors.Hand,
-            ToolTip = $"Silenciar / Activar {app.DisplayName}",
+            ToolTip = Tr($"Silenciar / Activar {app.DisplayName}", $"Mute / Unmute {app.DisplayName}"),
             Child = appMuteGlyph
         };
         Grid.SetColumn(appMuteBtn, 2);
@@ -3256,7 +3258,7 @@ public class SourcesHubWindow : Window
 
         var appPct = new TextBlock
         {
-            Text = appMuted ? "Mudo" : $"{Math.Round(app.Volume * 100)}%",
+            Text = appMuted ? Tr("Mudo", "Muted") : $"{Math.Round(app.Volume * 100)}%",
             FontSize = 10,
             Width = 34,
             TextAlignment = TextAlignment.Right,
@@ -3301,7 +3303,7 @@ public class SourcesHubWindow : Window
             AudioMixerHelper.SetAppMute(deviceId, app.Key, appMuted);
             appMuteGlyph.Text = appMuted ? "\uE74F" : "\uE767";
             appMuteGlyph.Foreground = new SolidColorBrush(appMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
-            appPct.Text = appMuted ? "Mudo" : $"{Math.Round(appSlider.Value)}%";
+            appPct.Text = appMuted ? Tr("Mudo", "Muted") : $"{Math.Round(appSlider.Value)}%";
             appPct.Foreground = new SolidColorBrush(appMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
         };
         Grid.SetColumn(appSlider, 3);
@@ -3309,7 +3311,7 @@ public class SourcesHubWindow : Window
 
         if (!app.IsSystemSounds)
         {
-            var routeBtn = MakeIconSquareBtn("\uE8AB", false, $"Mover {app.DisplayName} a otro canal / salida", 22, 20);
+            var routeBtn = MakeIconSquareBtn("\uE8AB", false, Tr($"Mover {app.DisplayName} a otro canal / salida", $"Route {app.DisplayName} to another channel / output"), 22, 20);
             routeBtn.Margin = new Thickness(4, 0, 0, 0);
             routeBtn.PreviewMouseLeftButtonDown += (_, ev) => { ev.Handled = true; };
             routeBtn.PreviewMouseLeftButtonUp += (_, ev) =>
@@ -3331,7 +3333,7 @@ public class SourcesHubWindow : Window
             appSlider.Value = Math.Round(freshApp.Volume * 100);
             appMuteGlyph.Text = appMuted ? "\uE74F" : "\uE767";
             appMuteGlyph.Foreground = new SolidColorBrush(appMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
-            appPct.Text = appMuted ? "Mudo" : $"{Math.Round(freshApp.Volume * 100)}%";
+            appPct.Text = appMuted ? Tr("Mudo", "Muted") : $"{Math.Round(freshApp.Volume * 100)}%";
             appPct.Foreground = new SolidColorBrush(appMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
             syncingApp = false;
         });
@@ -3355,7 +3357,7 @@ public class SourcesHubWindow : Window
         var menuStack = new StackPanel { Orientation = Orientation.Vertical, MinWidth = 185 };
         menuStack.Children.Add(new TextBlock
         {
-            Text = "MOVER A CANAL",
+            Text = Tr("MOVER A CANAL", "ROUTE TO CHANNEL"),
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(TextMuted),
@@ -3410,7 +3412,7 @@ public class SourcesHubWindow : Window
 
         menuStack.Children.Add(MakePopupMenuItem(
             "\uE7F5",
-            "Predeterminado de Windows",
+            Tr("Predeterminado de Windows", "Windows Default"),
             false,
             () => { _ = MoveToDeviceAsync(null); }));
 
@@ -3485,7 +3487,7 @@ public class SourcesHubWindow : Window
 
         var useTag = new TextBlock
         {
-            Text = "Usar",
+            Text = Tr("Usar", "Use"),
             FontSize = 9.5,
             FontWeight = FontWeights.Medium,
             Foreground = new SolidColorBrush(CyanAccent),
@@ -3500,7 +3502,7 @@ public class SourcesHubWindow : Window
             Background = Brushes.Transparent,
             Padding = new Thickness(6, 5, 6, 5),
             Cursor = Cursors.Hand,
-            ToolTip = $"Establecer {dev.FriendlyName} como predeterminado",
+            ToolTip = Tr($"Establecer {dev.FriendlyName} como predeterminado", $"Set {dev.FriendlyName} as default"),
             Child = g
         };
         rowBtn.MouseEnter += (_, _) => rowBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -3518,7 +3520,7 @@ public class SourcesHubWindow : Window
         _mixerLiveUpdaters.Add(byId =>
         {
             if (byId.TryGetValue(dev.DeviceId, out var fresh))
-                volTxt.Text = fresh.IsMuted ? "Mudo" : $"{Math.Round(fresh.MasterVolume * 100)}%";
+                volTxt.Text = fresh.IsMuted ? Tr("Mudo", "Muted") : $"{Math.Round(fresh.MasterVolume * 100)}%";
         });
 
         return rowBtn;
@@ -3554,7 +3556,7 @@ public class SourcesHubWindow : Window
 
         if (canSwitch)
         {
-            var switchBtn = MakeIconSquareBtn("\uE8AB", false, "Cambiar micrófono predeterminado", 24, 22);
+            var switchBtn = MakeIconSquareBtn("\uE8AB", false, Tr("Cambiar micrófono predeterminado", "Switch default microphone"), 24, 22);
             switchBtn.PreviewMouseLeftButtonDown += (_, ev) => { ev.Handled = true; };
             switchBtn.PreviewMouseLeftButtonUp += (_, ev) =>
             {
@@ -3577,12 +3579,12 @@ public class SourcesHubWindow : Window
             Background = new SolidColorBrush(BgBtnIdle),
             Margin = new Thickness(0, 0, 7, 0),
             Cursor = Cursors.Hand,
-            ToolTip = "Silenciar / Activar micrófono",
+            ToolTip = Tr("Silenciar / Activar micrófono", "Mute / Unmute microphone"),
             Child = muteGlyph
         };
         var pctText = new TextBlock
         {
-            Text = localMuted ? "Mudo" : $"{Math.Round(mic.Volume * 100)}%",
+            Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(mic.Volume * 100)}%",
             FontSize = 10.5,
             FontWeight = FontWeights.SemiBold,
             Width = 36,
@@ -3630,7 +3632,7 @@ public class SourcesHubWindow : Window
             muteGlyph.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
             micIcon.Text = localMuted ? "\uF781" : "\uE720";
             micIcon.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : CyanAccent);
-            pctText.Text = localMuted ? "Mudo" : $"{Math.Round(micSlider.Value)}%";
+            pctText.Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(micSlider.Value)}%";
             pctText.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
             RefreshMicFooterButton();
         };
@@ -3658,7 +3660,7 @@ public class SourcesHubWindow : Window
             muteGlyph.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
             micIcon.Text = localMuted ? "\uF781" : "\uE720";
             micIcon.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : CyanAccent);
-            pctText.Text = localMuted ? "Mudo" : $"{Math.Round(fresh.Volume * 100)}%";
+            pctText.Text = localMuted ? Tr("Mudo", "Muted") : $"{Math.Round(fresh.Volume * 100)}%";
             pctText.Foreground = new SolidColorBrush(localMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextPrimary);
             syncingMic = false;
         };
@@ -3691,7 +3693,7 @@ public class SourcesHubWindow : Window
         var menuStack = new StackPanel { Orientation = Orientation.Vertical, MinWidth = 195 };
         menuStack.Children.Add(new TextBlock
         {
-            Text = "CAMBIAR MICRÓFONO",
+            Text = Tr("CAMBIAR MICRÓFONO", "SWITCH MICROPHONE"),
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(TextMuted),
@@ -3782,7 +3784,7 @@ public class SourcesHubWindow : Window
         var menuStack = new StackPanel { Orientation = Orientation.Vertical, MinWidth = 205 };
         menuStack.Children.Add(new TextBlock
         {
-            Text = "SALIDA FÍSICA DEL CANAL",
+            Text = Tr("SALIDA FÍSICA DEL CANAL", "CHANNEL PHYSICAL OUTPUT"),
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(TextMuted),

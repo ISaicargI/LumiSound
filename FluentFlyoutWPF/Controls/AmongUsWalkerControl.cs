@@ -74,6 +74,17 @@ public sealed class AmongUsWalkerControl : UserControl
         }
     }
 
+    public static string GetLocalizedColorName(string? colorId, bool isSpanish)
+    {
+        var preset = ResolvePreset(colorId);
+        if (isSpanish) return preset.DisplayName;
+        return preset.Id switch
+        {
+            "Black" => "Obsidian",
+            _ => preset.Id
+        };
+    }
+
     public static void SetGlobalColor(string colorId)
     {
         var preset = ResolvePreset(colorId);

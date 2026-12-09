@@ -1000,7 +1000,15 @@ on_error:
         if (_mainWindow == null) return;
         Dispatcher.Invoke(() =>
         {
-            FluentFlyoutWPF.Windows.SourcesHubWindow.Toggle(_mainWindow, _lastPillLeftDip, _lastTaskbarTopDip, openMixerTab);
+            double anchorLeft = _lastPillLeftDip;
+            double taskbarTop = _lastTaskbarTopDip;
+            if (anchorLeft <= 0 || taskbarTop <= 0)
+            {
+                var wa = SystemParameters.WorkArea;
+                anchorLeft = Math.Max(16, wa.Right - 454);
+                taskbarTop = wa.Bottom;
+            }
+            FluentFlyoutWPF.Windows.SourcesHubWindow.Toggle(_mainWindow, anchorLeft, taskbarTop, openMixerTab);
         });
     }
 

@@ -271,12 +271,12 @@
             Margin="0,127,0,114" Visibility="Collapsed">
             <tray:NotifyIcon.Menu>
                 <ContextMenu Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1">
-                    <ui:MenuItem x:Name="NotifyIconAudioHub" Header="Central de Audio" Click="NotifyIconAudioHub_Click">
+                    <ui:MenuItem x:Name="NotifyIconAudioHub" Header="{DynamicResource TrayIcon_AudioHubOption}" Click="NotifyIconAudioHub_Click">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="MusicNote220" Foreground="#22D3EE"/>
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
-                    <ui:MenuItem x:Name="NotifyIconAudioMixer" Header="Mezclador de audio" Click="NotifyIconAudioMixer_Click">
+                    <ui:MenuItem x:Name="NotifyIconAudioMixer" Header="{DynamicResource TrayIcon_AudioMixerOption}" Click="NotifyIconAudioMixer_Click">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Speaker220" Foreground="#22D3EE"/>
                         </ui:MenuItem.Icon>

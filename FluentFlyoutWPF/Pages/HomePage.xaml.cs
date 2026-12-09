@@ -134,29 +134,19 @@ public partial class HomePage : Page
         }
     }
 
-    private void MediaFlyout_Click(object sender, System.Windows.RoutedEventArgs e)
+    private void OpenHub_Click(object sender, RoutedEventArgs e)
     {
-        SettingsWindow.NavigateToPage(typeof(MediaFlyoutPage));
+        (Application.Current.MainWindow as MainWindow)?.OpenAudioHub(openMixerTab: false);
     }
 
-    private void VolumeFlyout_Click(object sender, System.Windows.RoutedEventArgs e)
+    private void OpenMixer_Click(object sender, RoutedEventArgs e)
     {
-        SettingsWindow.NavigateToPage(typeof(VolumeMixerPage));
+        (Application.Current.MainWindow as MainWindow)?.OpenAudioHub(openMixerTab: true);
     }
 
     private void TaskbarWidget_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         SettingsWindow.NavigateToPage(typeof(TaskbarWidgetPage));
-    }
-
-    private void NextUp_Click(object sender, System.Windows.RoutedEventArgs e)
-    {
-        SettingsWindow.NavigateToPage(typeof(NextUpPage));
-    }
-
-    private void LockKeys_Click(object sender, System.Windows.RoutedEventArgs e)
-    {
-        SettingsWindow.NavigateToPage(typeof(LockKeysPage));
     }
 
     private void TaskbarVisualizer_Click(object sender, System.Windows.RoutedEventArgs e)
@@ -178,7 +168,23 @@ public partial class HomePage : Page
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = FluentFlyoutWPF.Classes.AppBranding.StoreUrl,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            Logger.Error("Failed to open Microsoft Store link");
+        }
+    }
+
+    private void ViewWebsite_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
             {
                 FileName = FluentFlyoutWPF.Classes.AppBranding.WebsiteUrl,
                 UseShellExecute = true

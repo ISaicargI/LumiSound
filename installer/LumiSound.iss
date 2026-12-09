@@ -35,6 +35,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 CloseApplications=yes
+ChangesAssociations=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -48,8 +49,8 @@ Name: "autostart"; Description: "Iniciar LumiSound automáticamente con Windows"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LumiSound.exe"; IconIndex: 0
+Name: "{autodesktop}\LumiSound"; Filename: "{app}\LumiSound.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LumiSound.exe"; IconIndex: 0; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LumiSound"; ValueData: """{app}\LumiSound.exe"""; Tasks: autostart; Flags: uninsdeletevalue

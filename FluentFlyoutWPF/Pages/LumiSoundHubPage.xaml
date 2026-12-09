@@ -6,7 +6,7 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
       mc:Ignorable="d"
-      d:DesignHeight="800" d:DesignWidth="800"
+      d:DesignHeight="1200" d:DesignWidth="800"
       Title="LumiSoundHubPage"
       d:DataContext="{d:DesignInstance viewModels:UserSettings}"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -14,14 +14,48 @@
 
     <StackPanel MaxWidth="1000" Margin="16">
         <TextBlock Text="{DynamicResource LumiHubTitle}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12" />
-        <Border Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,16">
+
+        <Border Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="0,0,0,20">
             <StackPanel>
-                <TextBlock Text="Central todo-en-uno en tu barra de tareas" FontSize="14" FontWeight="SemiBold" Foreground="#22D3EE" />
-                <TextBlock FontSize="13" Margin="0,4,0,0" Opacity="0.82" TextWrapping="WrapWithOverflow"
-                           Text="Unifica control multimedia SMTC, mezclador por aplicación, ruteo persistente [⇄], mute de micrófono, búsqueda en YouTube Music / Spotify / Amazon Music, SteelSeries Sonar y dispositivos virtuales (VoiceMeeter / VB-Cable) sin abrir ventanas separadas." />
+                <TextBlock Text="{DynamicResource LumiHubBannerTitle}" FontSize="15" FontWeight="SemiBold" Foreground="#22D3EE" />
+                <TextBlock FontSize="13" Margin="0,6,0,12" Opacity="0.86" Foreground="#E4E4E7" TextWrapping="WrapWithOverflow" Text="{DynamicResource LumiHubBannerBody}" />
+                <WrapPanel Orientation="Horizontal">
+                    <ui:Button Appearance="Primary" Content="{DynamicResource HomeOpenHubBtn}" Icon="{ui:SymbolIcon SoundWaveCircle24}" Margin="0,0,8,4" Click="OpenMediaHub_Click" />
+                    <ui:Button Content="{DynamicResource HomeOpenMixerBtn}" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,8,4" Click="OpenMixerHub_Click" />
+                    <ui:Button Content="{DynamicResource LumiHubRefreshDevices}" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,4" Click="RefreshDevices_Click" />
+                </WrapPanel>
             </StackPanel>
         </Border>
-        <TextBlock FontSize="13" FontWeight="Regular" Opacity="0.7" Margin="0,0,0,16" TextWrapping="WrapWithOverflow" Text="{DynamicResource LumiHubDescription}" />
+
+        <!-- Live Audio Devices -->
+        <TextBlock Text="{DynamicResource LumiHubLiveDevicesTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+        <ui:CardControl x:Name="DefaultOutputDeviceCard" Tag="Indexable" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiHubDefaultOutputTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiHubDefaultOutputDesc}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox x:Name="PlaybackDeviceCombo" MinWidth="220" DisplayMemberPath="Name" SelectionChanged="PlaybackDeviceCombo_SelectionChanged" Style="{StaticResource DefaultComboBoxStyle}" />
+        </ui:CardControl>
+
+        <ui:CardControl x:Name="DefaultMicDeviceCard" Tag="Indexable" Icon="{ui:SymbolIcon Mic24}" Margin="0,0,0,20">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiHubDefaultMicTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiHubDefaultMicDesc}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button x:Name="MicMuteBtn" Margin="0,0,8,0" Click="MicMuteBtn_Click" />
+                <ComboBox x:Name="CaptureDeviceCombo" MinWidth="180" DisplayMemberPath="Name" SelectionChanged="CaptureDeviceCombo_SelectionChanged" Style="{StaticResource DefaultComboBoxStyle}" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <!-- Audio Hub Modules -->
+        <TextBlock Text="{DynamicResource LumiHubModulesTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <TextBlock FontSize="12.5" FontWeight="Regular" Opacity="0.65" Margin="0,0,0,10" TextWrapping="WrapWithOverflow" Text="{DynamicResource LumiHubDescription}" />
 
         <ui:CardControl x:Name="LumiMixerTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
             <ui:CardControl.Header>
@@ -33,7 +67,7 @@
             <ui:ToggleSwitch IsChecked="{Binding LumiMixerEnabled, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <ui:CardControl x:Name="LumiMicControlTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon SoundWaveCircle24}" Margin="0,0,0,4">
+        <ui:CardControl x:Name="LumiMicControlTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Mic24}" Margin="0,0,0,4">
             <ui:CardControl.Header>
                 <StackPanel Orientation="Vertical">
                     <TextBlock Text="{DynamicResource LumiMicControlTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
@@ -53,7 +87,7 @@
             <ui:ToggleSwitch IsChecked="{Binding LumiSearchAndQueueEnabled, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <ui:CardControl x:Name="LumiSonarIntegrationTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Settings24}" Margin="0,0,0,4">
+        <ui:CardControl x:Name="LumiSonarIntegrationTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon SoundWaveCircle24}" Margin="0,0,0,20">
             <ui:CardControl.Header>
                 <StackPanel Orientation="Vertical">
                     <TextBlock Text="{DynamicResource LumiSonarIntegrationTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
@@ -63,39 +97,75 @@
             <ui:ToggleSwitch IsChecked="{Binding LumiSonarIntegrationEnabled, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <ui:CardControl x:Name="LumiMascotTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Wand24}" Margin="0,0,0,24">
+        <!-- Media Behavior & Filtering -->
+        <TextBlock Text="{DynamicResource LumiHubMediaBehaviorTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+        <ui:CardControl x:Name="PauseOtherSessionsCard" Tag="Indexable" Icon="{ui:SymbolIcon Pause24}" Margin="0,0,0,4">
             <ui:CardControl.Header>
                 <StackPanel Orientation="Vertical">
-                    <TextBlock Text="{DynamicResource LumiMascotTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
-                    <TextBlock Text="{DynamicResource LumiMascotDescription}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                    <TextBlock Text="{DynamicResource LumiHubPauseOthersTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiHubPauseOthersDesc}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding LumiMascotEnabled, Mode=TwoWay}" />
+            <ui:ToggleSwitch IsChecked="{Binding PauseOtherSessionsEnabled, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <TextBlock Text="Flyouts flotantes clásicos (opcional)" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,4" />
-        <TextBlock Text="La Central de Audio reemplaza estos popups por defecto. Actívalos o configúralos solo si deseas usar además los flyouts clásicos."
-                   FontSize="12" Opacity="0.6" TextWrapping="WrapWithOverflow" Margin="0,0,0,10" />
-        <Grid Margin="-4,0,-4,24" ColumnDefinitions="*, *">
-            <ui:CardAction Grid.Column="0" Margin="4" Padding="12,16" IsChevronVisible="True" Click="OpenMediaFlyout_Click">
-                <ui:CardAction.Icon>
-                    <ui:SymbolIcon Symbol="VideoPlayPause24" FontSize="24" Filled="False" />
-                </ui:CardAction.Icon>
-                <StackPanel>
-                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource MediaFlyoutTitle}" />
-                    <ui:TextBlock Appearance="Secondary" Text="{Binding MediaFlyoutEnabled, Converter={StaticResource BoolToEnabledDisabledConverter}}" />
+        <ui:CardControl x:Name="PinnedMediaSourceCard" Tag="Indexable" Icon="{ui:SymbolIcon Pin24}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiHubPinnedTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock x:Name="PinnedSessionStatusText" FontSize="12" Opacity="0.6" TextWrapping="WrapWithOverflow" />
                 </StackPanel>
-            </ui:CardAction>
+            </ui:CardControl.Header>
+            <ui:Button x:Name="ClearPinBtn" Content="{DynamicResource LumiHubClearPinBtn}" Icon="{ui:SymbolIcon Dismiss24}" Click="ClearPin_Click" />
+        </ui:CardControl>
 
-            <ui:CardAction Grid.Column="1" Margin="4" Padding="12,16" IsChevronVisible="True" Click="OpenVolumeFlyout_Click">
-                <ui:CardAction.Icon>
-                    <ui:SymbolIcon Symbol="Speaker224" FontSize="24" Filled="False" />
-                </ui:CardAction.Icon>
-                <StackPanel>
-                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource VolumeFlyoutTitle}" />
-                    <ui:TextBlock Appearance="Secondary" Text="{Binding VolumeControlEnabled, Converter={StaticResource BoolToEnabledDisabledConverter}}" />
+        <ui:CardAction x:Name="AppFilteringTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Filter24}" IsChevronVisible="True" Margin="0,0,0,16" Click="AppFiltering_Click">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource AppFilteringTitle}" FontSize="14" FontWeight="Regular" />
+                <TextBlock Text="{DynamicResource AppFilteringRulesDescription}" FontSize="12" Opacity="0.5" />
+            </StackPanel>
+        </ui:CardAction>
+
+        <!-- Optional Classic Hardware Key Flyouts -->
+        <ui:CardExpander x:Name="HardwareOsdCard" Tag="Indexable" Icon="{ui:SymbolIcon Keyboard24}" ContentPadding="0" Margin="0,0,0,56">
+            <ui:CardExpander.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiHubHardwareOsdTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiHubHardwareOsdDesc}" FontSize="12" Opacity="0.5" />
                 </StackPanel>
-            </ui:CardAction>
-        </Grid>
+            </ui:CardExpander.Header>
+            <StackPanel>
+                <ui:CardControl Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="52,14,16,14">
+                    <ui:CardControl.Header>
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="{DynamicResource TextBlockText1}" FontSize="14" FontWeight="Regular" />
+                            <TextBlock Text="{DynamicResource TextBlockText3}" FontSize="12" Opacity="0.5" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch IsChecked="{Binding MediaFlyoutEnabled, Mode=TwoWay}" />
+                </ui:CardControl>
+
+                <ui:CardControl Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="52,14,16,14">
+                    <ui:CardControl.Header>
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="{DynamicResource EnableVolumeFlyoutTitle}" FontSize="14" FontWeight="Regular" />
+                            <TextBlock Text="{DynamicResource EnableVolumeFlyoutDescription}" FontSize="12" Opacity="0.5" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch IsChecked="{Binding VolumeControlEnabled, Mode=TwoWay}" />
+                </ui:CardControl>
+
+                <ui:CardControl Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0" CornerRadius="0" Padding="52,14,16,14">
+                    <ui:CardControl.Header>
+                        <StackPanel Orientation="Vertical">
+                            <TextBlock Text="{DynamicResource DisableOnFullscreenTitle}" FontSize="14" FontWeight="Regular" />
+                            <TextBlock Text="{DynamicResource DisableOnFullscreenDescription}" FontSize="12" Opacity="0.5" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch IsChecked="{Binding DisableIfFullscreen, Mode=TwoWay}" />
+                </ui:CardControl>
+            </StackPanel>
+        </ui:CardExpander>
     </StackPanel>
 </Page>

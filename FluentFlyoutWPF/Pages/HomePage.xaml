@@ -5,82 +5,83 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
-      xmlns:fluentflyoutcontrols="clr-namespace:FluentFlyout.Controls"
       mc:Ignorable="d"
-      d:DesignHeight="1200" d:DesignWidth="600"
+      d:DesignHeight="1000" d:DesignWidth="800"
       Title="HomePage"
       d:DataContext="{d:DesignInstance viewModels:UserSettings}"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       d:Background="White">
 
     <StackPanel MaxWidth="1000" Margin="16">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="{DynamicResource TitleText}" FontSize="24" FontWeight="Medium" VerticalAlignment="Center" />
-            <TextBlock x:Name="VersionTextBlock" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" Margin="10,6,0,0" Opacity="0.5" />
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
+            <TextBlock Text="{DynamicResource TitleText}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock x:Name="VersionTextBlock" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" Margin="10,4,0,0" Foreground="#22D3EE" />
         </StackPanel>
 
-        <TextBlock Text="{DynamicResource HomeTitle}" FontSize="24" FontWeight="SemiBold" Margin="0,36,0,12" />
-        <StackPanel Orientation="Horizontal">
-            <ui:Button x:Name="ViewUpdatesButton" Appearance="Transparent" Padding="0,0,16,0" BorderBrush="Transparent" Margin="0,0,16,16" Click="ViewUpdates_Click">
-                <StackPanel Orientation="Horizontal">
-                    <Border CornerRadius="8" ClipToBounds="True" Width="200" Height="98" Margin="0,0,16,0" BorderBrush="#3822D3EE" BorderThickness="1">
-                        <Border.Background>
-                            <ImageBrush ImageSource="/Resources/LumiSoundHero.png" Stretch="UniformToFill" />
-                        </Border.Background>
-                    </Border>
-                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                        <ui:TextBlock Text="{DynamicResource UpdateToastButton}" FontWeight="SemiBold" />
-                        <ui:TextBlock Text="{DynamicResource HomeUpdateDescription}" Opacity="0.5" FontSize="12" />
-                    </StackPanel>
+        <!-- Obsidian + Cyan Hero Card -->
+        <Border Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,20">
+            <Grid ColumnDefinitions="Auto, *">
+                <Border Grid.Column="0" CornerRadius="10" ClipToBounds="True" Width="210" Height="112" Margin="0,0,18,0" BorderBrush="#3822D3EE" BorderThickness="1">
+                    <Border.Background>
+                        <ImageBrush ImageSource="/Resources/LumiSoundHero.png" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource HomeHeroSubtitle}" FontSize="13.5" Opacity="0.88" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="#F4F4F5" />
+
+                    <WrapPanel Orientation="Horizontal">
+                        <ui:Button Appearance="Primary" Content="{DynamicResource HomeOpenHubBtn}" Icon="{ui:SymbolIcon SoundWaveCircle24}" Margin="0,0,8,6" Click="OpenHub_Click" />
+                        <ui:Button Content="{DynamicResource HomeOpenMixerBtn}" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,8,6" Click="OpenMixer_Click" />
+                        <ui:Button x:Name="ViewUpdatesButton" Content="{DynamicResource UpdateToastButton}" Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,8,6" Click="ViewUpdates_Click" />
+                        <ui:Button Appearance="Transparent" Padding="8,5" BorderBrush="Transparent" Margin="0,0,0,6" Click="CheckForUpdates_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon x:Name="UpdateStatusIcon" FontSize="18" Margin="0,0,8,0">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="True">
+                                                    <Setter Property="Symbol" Value="ArrowDownload24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                    <Setter Property="Filled" Value="False" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="False">
+                                                    <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                    <Setter Property="Filled" Value="True" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                                    <ui:TextBlock x:Name="UpdateStatusText" FontWeight="SemiBold" FontSize="12" Foreground="#F4F4F5">
+                                        <ui:TextBlock.Style>
+                                            <Style TargetType="ui:TextBlock">
+                                                <Setter Property="Text" Value="{DynamicResource UpToDate}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="True">
+                                                        <Setter Property="Text" Value="{DynamicResource UpdateAvailable}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:TextBlock.Style>
+                                    </ui:TextBlock>
+                                    <ui:TextBlock x:Name="LastCheckedText" Opacity="0.55" FontSize="11" Foreground="#A1A1AA" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:Button>
+                    </WrapPanel>
                 </StackPanel>
-            </ui:Button>
+            </Grid>
+        </Border>
 
-            <!--Update status indicator-->
-            <ui:Button Appearance="Transparent" Padding="8" BorderBrush="Transparent" Margin="0,0,16,16" Click="CheckForUpdates_Click">
-                <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon x:Name="UpdateStatusIcon" FontSize="24" Margin="0,0,12,0">
-                        <ui:SymbolIcon.Style>
-                            <Style TargetType="ui:SymbolIcon">
-                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="True">
-                                        <Setter Property="Symbol" Value="ArrowDownload24" />
-                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                        <Setter Property="Filled" Value="False" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="False">
-                                        <Setter Property="Symbol" Value="CheckmarkCircle24" />
-                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                        <Setter Property="Filled" Value="True" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:SymbolIcon.Style>
-                    </ui:SymbolIcon>
-                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                        <ui:TextBlock x:Name="UpdateStatusText" FontWeight="SemiBold">
-                            <ui:TextBlock.Style>
-                                <Style TargetType="ui:TextBlock">
-                                    <Setter Property="Text" Value="{DynamicResource UpToDate}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsUpdateAvailable, Source={x:Static viewModels:UpdateState.Current}}" Value="True">
-                                            <Setter Property="Text" Value="{DynamicResource UpdateAvailable}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ui:TextBlock.Style>
-                        </ui:TextBlock>
-                        <ui:TextBlock x:Name="LastCheckedText" Opacity="0.5" FontSize="12" />
-                    </StackPanel>
-                </StackPanel>
-            </ui:Button>
-
-        </StackPanel>
-
-        <TextBlock Grid.Row="6" Text="{DynamicResource HomeDashboardTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
-        <Grid Margin="-4" RowDefinitions="Auto, Auto, Auto" ColumnDefinitions="*, *">
-            <ui:CardAction Grid.Row="0" Grid.Column="0" Margin="4" Padding="12,20" IsChevronVisible="True" Click="LumiHub_Click">
+        <!-- Dashboard 2x2 -->
+        <TextBlock Text="{DynamicResource HomeDashboardTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <Grid Margin="-4" RowDefinitions="Auto, Auto" ColumnDefinitions="*, *">
+            <ui:CardAction Grid.Row="0" Grid.Column="0" Margin="4" Padding="14,20" IsChevronVisible="True" Click="LumiHub_Click">
                 <ui:CardAction.Icon>
                     <ui:SymbolIcon Symbol="SoundWaveCircle24" FontSize="30" Filled="False" Foreground="#22D3EE" />
                 </ui:CardAction.Icon>
@@ -90,12 +91,12 @@
                 </StackPanel>
             </ui:CardAction>
 
-            <ui:CardAction Grid.Row="0" Grid.Column="1" Margin="4" Padding="12,20" IsChevronVisible="True" Click="TaskbarWidget_Click">
+            <ui:CardAction Grid.Row="0" Grid.Column="1" Margin="4" Padding="14,20" IsChevronVisible="True" Click="TaskbarWidget_Click">
                 <ui:CardAction.Icon>
                     <ui:SymbolIcon Symbol="TextboxAlignBottom24" FontSize="30" Filled="False" />
                 </ui:CardAction.Icon>
                 <StackPanel>
-                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource TaskbarWidgetCustomizationTitle}" />
+                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource NavWidgetAndLumiTitle}" />
                     <ui:TextBlock Appearance="Secondary" Text="{Binding TaskbarWidgetEnabled, Converter={StaticResource BoolToEnabledDisabledConverter}}">
                         <ui:TextBlock.Style>
                             <Style TargetType="ui:TextBlock">
@@ -111,7 +112,7 @@
                 </StackPanel>
             </ui:CardAction>
 
-            <ui:CardAction Grid.Row="1" Grid.Column="0" Margin="4" Padding="12,20" IsChevronVisible="True" Click="TaskbarVisualizer_Click">
+            <ui:CardAction Grid.Row="1" Grid.Column="0" Margin="4" Padding="14,20" IsChevronVisible="True" Click="TaskbarVisualizer_Click">
                 <ui:CardAction.Icon>
                     <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="30" Filled="False" />
                 </ui:CardAction.Icon>
@@ -132,49 +133,7 @@
                 </StackPanel>
             </ui:CardAction>
 
-            <ui:CardAction Grid.Row="1" Grid.Column="1" Margin="4" Padding="12,20" IsChevronVisible="True" Click="NextUp_Click">
-                <ui:CardAction.Icon>
-                    <ui:SymbolIcon Symbol="MusicNote2Play20" FontSize="30" Filled="False" />
-                </ui:CardAction.Icon>
-                <StackPanel>
-                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource NextUpCustomizationTitle}" />
-                    <ui:TextBlock Appearance="Secondary" Text="{Binding NextUpEnabled, Converter={StaticResource BoolToEnabledDisabledConverter}}">
-                        <ui:TextBlock.Style>
-                            <Style TargetType="ui:TextBlock">
-                                <Setter Property="Opacity" Value="1" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding NextUpEnabled}" Value="False">
-                                        <Setter Property="Opacity" Value="0.5" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:TextBlock.Style>
-                    </ui:TextBlock>
-                </StackPanel>
-            </ui:CardAction>
-
-            <ui:CardAction Grid.Row="2" Grid.Column="0" Margin="4" Padding="12,20" IsChevronVisible="True" Click="LockKeys_Click">
-                <ui:CardAction.Icon>
-                    <ui:SymbolIcon Symbol="LockMultiple24" FontSize="30" Filled="False" />
-                </ui:CardAction.Icon>
-                <StackPanel>
-                    <ui:TextBlock FontWeight="Medium" Text="{DynamicResource LockKeysCustomizationTitle}" />
-                    <ui:TextBlock Appearance="Secondary" Text="{Binding LockKeysEnabled, Converter={StaticResource BoolToEnabledDisabledConverter}}">
-                        <ui:TextBlock.Style>
-                            <Style TargetType="ui:TextBlock">
-                                <Setter Property="Opacity" Value="1" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LockKeysEnabled}" Value="False">
-                                        <Setter Property="Opacity" Value="0.5" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:TextBlock.Style>
-                    </ui:TextBlock>
-                </StackPanel>
-            </ui:CardAction>
-
-            <ui:CardAction Grid.Row="2" Grid.Column="1" Margin="4" Padding="12,20" IsChevronVisible="True" Click="System_Click">
+            <ui:CardAction Grid.Row="1" Grid.Column="1" Margin="4" Padding="14,20" IsChevronVisible="True" Click="System_Click">
                 <ui:CardAction.Icon>
                     <ui:SymbolIcon Symbol="Settings24" FontSize="30" Filled="False" />
                 </ui:CardAction.Icon>
@@ -185,54 +144,54 @@
             </ui:CardAction>
         </Grid>
 
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-            <ui:Button x:Name="ViewMicrosoftStoreButton" Tag="Indexable" Appearance="Transparent" Padding="16,4,16,0" Height="56" BorderBrush="Transparent" Margin="0,0,8,0" Click="ViewMicrosoftStore_Click">
-                <StackPanel Orientation="Horizontal">
-                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Globe20" FontSize="18" Filled="False" Foreground="#22D3EE" />
-                        <ui:TextBlock Text="Sitio Web / Releases" FontWeight="Normal" />
-                    </StackPanel>
+        <!-- Quick Links -->
+        <WrapPanel Orientation="Horizontal" Margin="0,16,0,0">
+            <ui:Button x:Name="ViewMicrosoftStoreButton" Tag="Indexable" Appearance="Transparent" Padding="14,6" Height="54" BorderBrush="Transparent" Margin="0,0,8,4" Click="ViewMicrosoftStore_Click">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="StoreMicrosoft16" FontSize="18" Filled="False" Foreground="#22D3EE" />
+                    <ui:TextBlock Text="{DynamicResource HomeStoreBtn}" FontWeight="Normal" />
                 </StackPanel>
             </ui:Button>
 
-            <ui:Button x:Name="ViewLogsButton" Tag="Indexable" Appearance="Transparent" Padding="16,4,16,0" Height="56" BorderBrush="Transparent" Margin="0,0,8,0" Click="ViewLogs_Click">
-                <StackPanel Orientation="Horizontal">
-                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="FolderOpen20" FontSize="18" Filled="False" />
-                        <ui:TextBlock Text="{DynamicResource TrayIcon_ViewLogsOption}" FontWeight="Normal" />
-                    </StackPanel>
+            <ui:Button x:Name="ViewWebsiteButton" Tag="Indexable" Appearance="Transparent" Padding="14,6" Height="54" BorderBrush="Transparent" Margin="0,0,8,4" Click="ViewWebsite_Click">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="Globe20" FontSize="18" Filled="False" Foreground="#22D3EE" />
+                    <ui:TextBlock Text="{DynamicResource HomeWebsiteBtn}" FontWeight="Normal" />
                 </StackPanel>
             </ui:Button>
 
-            <ui:Button x:Name="ReportBugButton" Tag="Indexable" Appearance="Transparent" Padding="16,4,16,0" Height="56" BorderBrush="Transparent" Margin="0,0,8,0" Click="ReportBug_Click">
-                <StackPanel Orientation="Horizontal">
-                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Bug20" FontSize="18" Filled="False" />
-                        <ui:TextBlock Text="{DynamicResource TrayIcon_ReportBugOption}" FontWeight="Normal" />
-                    </StackPanel>
+            <ui:Button x:Name="ViewLogsButton" Tag="Indexable" Appearance="Transparent" Padding="14,6" Height="54" BorderBrush="Transparent" Margin="0,0,8,4" Click="ViewLogs_Click">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="FolderOpen20" FontSize="18" Filled="False" />
+                    <ui:TextBlock Text="{DynamicResource TrayIcon_ViewLogsOption}" FontWeight="Normal" />
                 </StackPanel>
             </ui:Button>
-        </StackPanel>
 
-        <Border Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,28,0,0">
+            <ui:Button x:Name="ReportBugButton" Tag="Indexable" Appearance="Transparent" Padding="14,6" Height="54" BorderBrush="Transparent" Margin="0,0,8,4" Click="ReportBug_Click">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="Bug20" FontSize="18" Filled="False" />
+                    <ui:TextBlock Text="{DynamicResource TrayIcon_ReportBugOption}" FontWeight="Normal" />
+                </StackPanel>
+            </ui:Button>
+        </WrapPanel>
+
+        <!-- Support Card -->
+        <Border Background="#161618" BorderBrush="#3822D3EE" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,20,0,0">
             <StackPanel>
-                <TextBlock Text="Apoya a LumiSound" FontSize="15" FontWeight="SemiBold" Foreground="#22D3EE" />
-                <TextBlock FontSize="13" Margin="0,6,0,12" Opacity="0.82" TextWrapping="WrapWithOverflow"
-                           Text="LumiSound es 100% gratuito, de código abierto (GNU GPL v3), sin funciones bloqueadas ni telemetría. Si te ahorra tiempo cada día, puedes apoyar su desarrollo de forma voluntaria:" />
-                <StackPanel Orientation="Horizontal">
-                    <ui:Anchor Content="{DynamicResource SponsorMeLink}" Icon="{ui:SymbolIcon Heart24}" NavigateUri="https://github.com/sponsors/ISaicargI" Margin="0,0,8,0" />
-                    <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/saicarg" Margin="0,0,8,0" />
-                    <ui:Anchor Content="Sitio Web" Icon="{ui:SymbolIcon Globe24}" NavigateUri="https://isaicargi.github.io/LumiSound/" />
-                </StackPanel>
+                <TextBlock Text="{DynamicResource HomeSupportTitle}" FontSize="15" FontWeight="SemiBold" Foreground="#22D3EE" />
+                <TextBlock FontSize="13" Margin="0,6,0,12" Opacity="0.84" Foreground="#E4E4E7" TextWrapping="WrapWithOverflow" Text="{DynamicResource HomeSupportDesc}" />
+                <WrapPanel Orientation="Horizontal">
+                    <ui:Anchor Content="{DynamicResource SponsorMeLink}" Icon="{ui:SymbolIcon Heart24}" NavigateUri="https://github.com/sponsors/ISaicargI" Margin="0,0,8,4" />
+                    <ui:Anchor Content="{DynamicResource BuyMeCoffeeLink}" Icon="{ui:SymbolIcon DrinkCoffee24}" NavigateUri="https://ko-fi.com/saicarg" Margin="0,0,8,4" />
+                    <ui:Anchor Content="{DynamicResource HomeWebsiteLink}" Icon="{ui:SymbolIcon Globe24}" NavigateUri="https://isaicargi.github.io/LumiSound/" Margin="0,0,8,4" />
+                </WrapPanel>
             </StackPanel>
         </Border>
 
-        <DockPanel LastChildFill="False" Margin="0,24,0,12">
+        <DockPanel LastChildFill="False" Margin="0,20,0,16">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Left">
                 <ui:SymbolIcon Symbol="Star24" Filled="True" Width="24" Height="24" FontSize="16" VerticalAlignment="Center" Foreground="Gold" />
-                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource EnjoyingAppText}" HorizontalAlignment="Center" FontSize="12" Opacity="0.5" VerticalAlignment="Center" Margin="4,0,12,0" />
-                </StackPanel>
+                <TextBlock Text="{DynamicResource HomeRateStoreText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="6,0,12,0" />
                 <ui:Anchor Appearance="Transparent" Content="{DynamicResource GitHubRepoLink}" Icon="{ui:SymbolIcon Open24}" NavigateUri="https://github.com/ISaicargI/LumiSound" />
             </StackPanel>
         </DockPanel>

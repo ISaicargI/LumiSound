@@ -825,13 +825,13 @@ public partial class UserSettings : ObservableObject
         SettingsWindowTop = double.NaN;
         SettingsWindowState = WindowState.Normal;
         FlyoutAnimationEasingStyle = 2;
-        LockKeysEnabled = true;
+        LockKeysEnabled = false;
         LockKeysCapsEnabled = true;
         LockKeysNumEnabled = true;
         LockKeysScrollEnabled = true;
         LockKeysDuration = 2000;
-        AppTheme = 0;
-        MediaFlyoutEnabled = true;
+        AppTheme = 2;
+        MediaFlyoutEnabled = false;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
         NIconSymbol = false;
@@ -856,7 +856,7 @@ public partial class UserSettings : ObservableObject
         NextUpAcrylicWindowEnabled = true;
         LockKeysAcrylicWindowEnabled = true;
         VolumeMixerAcrylicWindowEnabled = true;
-        TaskbarWidgetEnabled = false;
+        TaskbarWidgetEnabled = true;
         TaskbarWidgetSelectedMonitor = 0;
         TaskbarWidgetPosition = 0;
         TaskbarWidgetPadding = true;
@@ -897,7 +897,7 @@ public partial class UserSettings : ObservableObject
         ShowUpdateNotifications = true;
         LegacyTaskbarWidthEnabled = false;
         Uuid = Guid.NewGuid();
-        AnonymousTelemetryAllowed = true;
+        AnonymousTelemetryAllowed = false;
         AllowedApps = [];
         BlockedApps = [];
         LumiMixerEnabled = true;
@@ -963,13 +963,16 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     internal void CompleteInitialization()
     {
+        AnonymousTelemetryAllowed = false;
+        NextUpEnabled = false;
+        LockKeysEnabled = false;
         _initializing = false;
     }
 
     partial void OnAppLanguageChanged(string oldValue, string newValue)
     {
         if (oldValue == newValue) return;
-        SelectedLanguage = LanguageOptions.First(l => l.Tag == newValue);
+        SelectedLanguage = LanguageOptions.FirstOrDefault(l => l.Tag == newValue) ?? LanguageOptions[0];
     }
 
     partial void OnSelectedLanguageChanged(LanguageOption oldValue, LanguageOption newValue)
@@ -1188,5 +1191,111 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
         UpdateTaskbar();
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+    }
+
+    partial void OnLumiMixerEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+    }
+
+    partial void OnLumiMicControlEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+    }
+
+    partial void OnLumiSearchAndQueueEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+    }
+
+    partial void OnLumiSonarIntegrationEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+    }
+
+    public void ResetToDefaults()
+    {
+        _initializing = true;
+        try
+        {
+            AppLanguage = "system";
+            AppTheme = 2;
+            Startup = true;
+            DisableIfFullscreen = true;
+            NIconLeftClick = 0;
+            NIconSymbol = false;
+            NIconHide = false;
+            ShowUpdateNotifications = true;
+            AnonymousTelemetryAllowed = false;
+
+            MediaFlyoutEnabled = false;
+            VolumeControlEnabled = false;
+            NextUpEnabled = false;
+            LockKeysEnabled = false;
+            PauseOtherSessionsEnabled = false;
+            PinnedSessionId = string.Empty;
+
+            AppFilteringEnabled = false;
+            AppFilteringMode = 0;
+            AllowedApps = [];
+            BlockedApps = [];
+
+            LumiMixerEnabled = true;
+            LumiMicControlEnabled = true;
+            LumiSearchAndQueueEnabled = true;
+            LumiSonarIntegrationEnabled = true;
+            LumiMascotEnabled = true;
+            AmongUsColorId = "Cyan";
+            AmongUsHeadphonesEnabled = false;
+
+            TaskbarWidgetEnabled = true;
+            TaskbarWidgetSelectedMonitor = 0;
+            TaskbarWidgetPosition = 0;
+            TaskbarWidgetPadding = true;
+            TaskbarWidgetManualPadding = 0;
+            LegacyTaskbarWidthEnabled = false;
+            TaskbarWidgetBackgroundBlur = false;
+            UseAlbumArtAsAccentColor = false;
+            TaskbarWidgetHideCompletely = false;
+            TaskbarWidgetAutoHide = false;
+            TaskbarWidgetFixedWidth = false;
+            TaskbarWidgetAnimated = true;
+            TaskbarWidgetShowPauseOverlay = true;
+            TaskbarWidgetShowMediaPlayerIcon = true;
+            TaskbarWidgetControlsEnabled = false;
+            TaskbarWidgetControlsPosition = 1;
+            TaskbarWidgetScrollVolumeMode = 1;
+            TaskbarWidgetSeekbarMode = 0;
+            TaskbarWidgetScrollingEnabled = false;
+            TaskbarWidgetScrollingTextLoopForever = false;
+            TaskbarWidgetScrollingTextSpeed = 20;
+
+            TaskbarVisualizerEnabled = false;
+            TaskbarVisualizerPosition = 1;
+            TaskbarVisualizerBarCount = 10;
+            TaskbarVisualizerCenteredBars = false;
+            TaskbarVisualizerBaseline = false;
+            TaskbarVisualizerBaselineAutoHide = false;
+            TaskbarVisualizerAudioSensitivity = 2;
+            TaskbarVisualizerAudioPeakLevel = 3;
+            TaskbarVisualizerClickable = true;
+        }
+        finally
+        {
+            _initializing = false;
+        }
+
+        ThemeManager.ApplyAndSaveTheme(AppTheme);
+        LocalizationManager.ApplyLocalization();
+        AmongUsWalkerControl.SetGlobalColor(AmongUsColorId);
+        AmongUsWalkerControl.SetGlobalHeadphones(AmongUsHeadphonesEnabled);
+        UpdateTaskbar();
+        FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
+        SettingsManager.SaveSettings();
     }
 }

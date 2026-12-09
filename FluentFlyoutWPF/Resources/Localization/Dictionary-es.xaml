@@ -97,7 +97,7 @@ Puedes ayudar a contribuir con las traducciones en</system:String>
     <system:String x:Key="TrayIcon_SettingsOption">Ajustes</system:String>
     <system:String x:Key="TrayIcon_GitHubRepositoryOption">Repositorio</system:String>
     <system:String x:Key="TrayIcon_ReportBugOption">Reportar fallo</system:String>
-    <system:String x:Key="TrayIcon_QuitOption">Salir de FluentFlyout</system:String>
+    <system:String x:Key="TrayIcon_QuitOption">Salir de LumiSound</system:String>
     <system:String x:Key="AnimationEasingStyleTitle">Estilo de Suavizado de Animaciones</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Widget de la Barra de Tareas</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Un widget compacto que aparece en la Barra de Tareas de Windows para tener acceso instantáneo a tu contenido multimedia. Haz click en el widget para expandir el Flyout Multimedia.</system:String>
@@ -143,7 +143,7 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="TaskbarWidgetManualPaddingDescription">Añadir margen extra (por defecto: 0px)</system:String>
     <system:String x:Key="TrayIcon_ViewLogsOption">Ver los registros</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
-    <system:String x:Key="UpdateToastTitle">¡FluentFlyout se ha actualizado!</system:String>
+    <system:String x:Key="UpdateToastTitle">¡LumiSound se ha actualizado!</system:String>
     <system:String x:Key="UpdateToastMessage">Estás usando la versión {0}.</system:String>
     <system:String x:Key="UpdateToastButton">Ver Actualizaciones</system:String>
     <system:String x:Key="AboutTitle">Información</system:String>
@@ -217,7 +217,7 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Posición de Controles Multimedia</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Elige donde quieres mostrar los controles multimedia</system:String>
     <system:String x:Key="PositionLeft">Izquierda</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Usa el sistema antiguo del ancho del Widget de la barra de Tareas</system:String>
+    <system:String x:Key="LegacyTaskbarWidthDescription">Usar cálculo heredado del ancho de la barra de tareas para compatibilidad con mods</system:String>
     <system:String x:Key="TaskbarVisualizerClickableTitle">Click para abrir Ajustes</system:String>
     <system:String x:Key="TaskbarVisualizerClickableDescription">Hacer click en el visualizador abre su página de ajustes</system:String>
     <system:String x:Key="LockKeysCursorUITitle">Pantalla preferida</system:String>
@@ -314,4 +314,74 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="LumiSonarIntegrationDescription">Detectar SteelSeries GG/Sonar para mostrar el acceso rápido y selector de salida física por canal</system:String>
     <system:String x:Key="LumiMascotTitle">Mascota Kitsune (Lumi)</system:String>
     <system:String x:Key="LumiMascotDescription">Mostrar a Lumi reactivo al audio en el widget de la barra de tareas y en la cabecera del panel</system:String>
+
+    <!-- Claves rediseñadas LumiSound -->
+    <system:String x:Key="NavWidgetAndLumiTitle">Widget y Lumi</system:String>
+    <system:String x:Key="NavAboutTitle">Acerca de LumiSound</system:String>
+    <system:String x:Key="TrayIcon_AudioHubOption">Central de Audio</system:String>
+    <system:String x:Key="TrayIcon_AudioMixerOption">Mezclador de Audio</system:String>
+    <system:String x:Key="TrayIcon_LeftClickAudioHub">Abrir Central de Audio (Multimedia)</system:String>
+    <system:String x:Key="TrayIcon_LeftClickMixer">Abrir Mezclador de Audio</system:String>
+    <system:String x:Key="TrayIcon_LeftClickSettings">Abrir Ajustes</system:String>
+
+    <system:String x:Key="HomeHeroSubtitle">Central de Audio, Mezclador por App y Widget de Barra de Tareas para Windows 11 — Obsidian + Cyan, 100% Gratis y Sin Telemetría</system:String>
+    <system:String x:Key="HomeOpenHubBtn">Abrir Central de Audio</system:String>
+    <system:String x:Key="HomeOpenMixerBtn">Abrir Mezclador</system:String>
+    <system:String x:Key="HomeStoreBtn">Microsoft Store</system:String>
+    <system:String x:Key="HomeWebsiteBtn">Sitio Web / Releases</system:String>
+    <system:String x:Key="HomeSupportTitle">Apoya a LumiSound</system:String>
+    <system:String x:Key="HomeSupportDesc">LumiSound es 100% gratuito, de código abierto (GNU GPL v3), sin funciones bloqueadas ni telemetría. Si te ahorra tiempo cada día, puedes apoyar su desarrollo de forma voluntaria:</system:String>
+    <system:String x:Key="HomeWebsiteLink">Sitio Web</system:String>
+    <system:String x:Key="HomeRateStoreText">¿Disfrutas LumiSound? ¡Danos una estrella en GitHub o deja una reseña en Microsoft Store!</system:String>
+
+    <system:String x:Key="LumiHubBannerTitle">Central todo-en-uno en tu barra de tareas</system:String>
+    <system:String x:Key="LumiHubBannerBody">Unifica control multimedia SMTC, mezclador por app, ruteo persistente [⇄], control de micrófono, búsqueda en YTM / Spotify / Amazon Music, SteelSeries Sonar y dispositivos virtuales en un solo panel Obsidian + Cyan.</system:String>
+    <system:String x:Key="LumiHubLiveDevicesTitle">Dispositivos de Audio en Vivo</system:String>
+    <system:String x:Key="LumiHubDefaultOutputTitle">Salida de Audio Predeterminada</system:String>
+    <system:String x:Key="LumiHubDefaultOutputDesc">Cambia al instante tus bocinas o audífonos predeterminados en Windows</system:String>
+    <system:String x:Key="LumiHubDefaultMicTitle">Micrófono / Entrada Predeterminada</system:String>
+    <system:String x:Key="LumiHubDefaultMicDesc">Cambia el micrófono predeterminado o siléncialo directamente</system:String>
+    <system:String x:Key="LumiHubRefreshDevices">Actualizar</system:String>
+    <system:String x:Key="LumiHubMicMuted">Silenciado</system:String>
+    <system:String x:Key="LumiHubMicActive">Activo</system:String>
+    <system:String x:Key="LumiHubNoMic">Sin micrófono detectado</system:String>
+    <system:String x:Key="LumiHubModulesTitle">Módulos de la Central de Audio</system:String>
+    <system:String x:Key="LumiHubMediaBehaviorTitle">Comportamiento Multimedia y Filtros</system:String>
+    <system:String x:Key="LumiHubPauseOthersTitle">Pausar otros reproductores automáticamente</system:String>
+    <system:String x:Key="LumiHubPauseOthersDesc">Pausa las demás sesiones multimedia cuando empieza a reproducirse otra</system:String>
+    <system:String x:Key="LumiHubPinnedTitle">Fuente Multimedia Fijada</system:String>
+    <system:String x:Key="LumiHubPinnedAuto">Prioridad automática (sigue al reproductor activo)</system:String>
+    <system:String x:Key="LumiHubClearPinBtn">Quitar fijado</system:String>
+    <system:String x:Key="LumiHubHardwareOsdTitle">Flyouts Clásicos de Teclas Multimedia (Opcional)</system:String>
+    <system:String x:Key="LumiHubHardwareOsdDesc">Muestra popups ligeros al presionar teclas físicas de volumen o reproducción</system:String>
+
+    <system:String x:Key="LumiMascotSectionTitle">Mascota Kitsune (Lumi)</system:String>
+    <system:String x:Key="LumiHeadphonesTitle">Audífonos de Lumi</system:String>
+    <system:String x:Key="LumiHeadphonesDesc">Muestra audífonos cian en Lumi dentro del widget y la Central de Audio</system:String>
+    <system:String x:Key="LumiFurColorTitle">Color de Pelaje de Lumi</system:String>
+    <system:String x:Key="LumiFurColorDesc">Elige entre 12 colores en vivo sincronizados entre barra y Central de Audio</system:String>
+    <system:String x:Key="TaskbarWidgetSectionTitle">Widget de la Barra de Tareas</system:String>
+    <system:String x:Key="TaskbarWidgetAppearanceSectionTitle">Apariencia, Controles y Comportamiento</system:String>
+    <system:String x:Key="SeekbarModeNone">Ninguna</system:String>
+    <system:String x:Key="SeekbarModeBottomLine">Línea inferior</system:String>
+    <system:String x:Key="SeekbarModeCoverProgress">Progreso en carátula</system:String>
+
+    <system:String x:Key="SystemLanguageDesc">Selecciona el idioma de la interfaz de LumiSound</system:String>
+    <system:String x:Key="ResetDefaultsTitle">Restablecer Ajustes de Fábrica</system:String>
+    <system:String x:Key="ResetDefaultsDesc">Restaura todas las opciones de LumiSound a los valores Obsidian + Cyan predeterminados</system:String>
+    <system:String x:Key="ResetDefaultsBtn">Restablecer</system:String>
+    <system:String x:Key="ResetDefaultsConfirmTitle">Restablecer Ajustes</system:String>
+    <system:String x:Key="ResetDefaultsConfirmMsg">¿Seguro que deseas restaurar todas las opciones de LumiSound a sus valores predeterminados?</system:String>
+    <system:String x:Key="ResetDefaultsDoneMsg">Los ajustes se han restablecido correctamente.</system:String>
+
+    <system:String x:Key="AboutAttributionTitle">Agradecimiento y Proyecto Base</system:String>
+    <system:String x:Key="AboutAttributionBody">LumiSound es un fork comunitario independiente de FluentFlyout desarrollado por Alan Vázquez Cruz (ISaicargI). Nuestro sincero agradecimiento a Hugo Li (unchihugo) y a toda la comunidad de desarrolladores y traductores de FluentFlyout por crear la base original bajo licencia GNU GPL v3.</system:String>
+    <system:String x:Key="AboutUpstreamRepoBtn">Ver FluentFlyout (Original)</system:String>
+    <system:String x:Key="AboutLumiRepoBtn">Repositorio LumiSound</system:String>
+    <system:String x:Key="AboutLicenseBtn">Licencia GNU GPL v3</system:String>
+    <system:String x:Key="AboutPrivacyBtn">Política de Privacidad</system:String>
+    <system:String x:Key="AboutContributorsBody">Desarrollado y mantenido por Alan Vázquez Cruz (ISaicargI), construido sobre el código abierto de FluentFlyout (GNU GPL v3). Agradecemos a todos los colaboradores y traductores del proyecto base:</system:String>
+    <system:String x:Key="AboutStoreLink">Microsoft Store</system:String>
+    <system:String x:Key="AboutPackagesSubtitle">LumiSound se ha construido utilizando los siguientes paquetes de código abierto:</system:String>
+    <system:String x:Key="AboutBasedOnLink">Basado en FluentFlyout (unchihugo)</system:String>
 </ResourceDictionary>

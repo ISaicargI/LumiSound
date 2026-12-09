@@ -33,18 +33,9 @@
     <None Remove="icon.ico" />
     <None Remove="NLog.config" />
     <None Remove="Resources\FluentFlyout2.ico" />
-    <None Remove="Resources\FluentFlyoutBlack.png" />
-    <None Remove="Resources\FluentFlyoutDemo3.1.png" />
-    <None Remove="Resources\FluentFlyoutDemo4.1.png" />
-    <None Remove="Resources\FluentFlyoutDemo5.1.png" />
-    <None Remove="Resources\FluentFlyoutDemo9.1.png" />
-    <None Remove="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
-    <None Remove="Resources\FluentFlyoutVolumeDemo.png" />
     <None Remove="Resources\LumiSoundHero.png" />
-    <None Remove="Resources\FluentFlyoutWhite.png" />
-    <None Remove="Resources\Onboarding\LockKeysFlyout.png" />
-    <None Remove="Resources\Onboarding\MediaFlyout.png" />
-    <None Remove="Resources\Onboarding\Taskbar.png" />
+    <None Remove="Resources\TrayIcons\FluentFlyoutBlack.png" />
+    <None Remove="Resources\TrayIcons\FluentFlyoutWhite.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Dubya.WindowsMediaController" Version="2.5.6" />
@@ -63,18 +54,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Resource Include="Resources\FluentFlyout2.ico" />
-    <Resource Include="Resources\FluentFlyoutDemo9.1.png" />
     <Resource Include="Resources\LumiSoundHero.png" />
-    <Resource Include="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
-    <Resource Include="Resources\FluentFlyoutVolumeDemo.png" />
-    <Resource Include="Resources\Onboarding\LockKeysFlyout.png" />
-    <Resource Include="Resources\Onboarding\MediaFlyout.png" />
-    <Resource Include="Resources\Onboarding\Taskbar.png" />
     <Resource Include="Resources\TrayIcons\FluentFlyoutBlack.png" />
     <Resource Include="Resources\TrayIcons\FluentFlyoutWhite.png" />
-    <Resource Include="Resources\FluentFlyoutDemo3.1.png" />
-    <Resource Include="Resources\FluentFlyoutDemo4.1.png" />
-    <Resource Include="Resources\FluentFlyoutDemo5.1.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FluentFlyout.SourceGenerators\FluentFlyout.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

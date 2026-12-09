@@ -231,9 +231,7 @@ or leave a review on Microsoft Store!</System:String>
     <System:String x:Key="BuyMeCoffeeLink">Buy me a coffee</System:String>
     <System:String x:Key="CloseButton">Close</System:String>
     <System:String x:Key="AppLanguageTitle">App Language</System:String>
-    <System:String x:Key="AppLanguageDescription" xml:space="preserve">If your language is not listed or incomplete, it will default to English.
-You can help contribute translations on</System:String>
-    <System:String x:Key="AppLanguageDescriptionLink">Weblate</System:String>
+    <System:String x:Key="AppLanguageDescription">Choose the interface language for LumiSound (Spanish, English, or System).</System:String>
     <System:String x:Key="LockWindow_CapsLock">Caps Lock</System:String>
     <System:String x:Key="LockWindow_NumLock">Num Lock</System:String>
     <System:String x:Key="LockWindow_ScrollLock">Scroll Lock</System:String>
@@ -245,9 +243,11 @@ You can help contribute translations on</System:String>
     <System:String x:Key="TrayIcon_GitHubRepositoryOption">Repository</System:String>
     <System:String x:Key="TrayIcon_ViewLogsOption">View logs</System:String>
     <System:String x:Key="TrayIcon_ReportBugOption">Report bug</System:String>
-    <System:String x:Key="TrayIcon_QuitOption">Quit FluentFlyout</System:String>
+    <System:String x:Key="TrayIcon_QuitOption">Quit LumiSound</System:String>
+    <System:String x:Key="TrayIcon_AudioHubOption">Audio Hub</System:String>
+    <System:String x:Key="TrayIcon_AudioMixerOption">Audio Mixer</System:String>
     <System:String x:Key="PixelsUnit">px</System:String>
-    <System:String x:Key="UpdateToastTitle">FluentFlyout has been updated!</System:String>
+    <System:String x:Key="UpdateToastTitle">LumiSound has been updated!</System:String>
     <System:String x:Key="UpdateToastMessage">You are now on {0}.</System:String>
     <System:String x:Key="UpdateToastButton">View Updates</System:String>
     <System:String x:Key="ChangelogWindowTitle">What’s new</System:String>
@@ -319,4 +319,72 @@ You can help contribute translations on</System:String>
     <System:String x:Key="LumiSonarIntegrationDescription">Automatically detect SteelSeries GG/Sonar to show the Sonar shortcut and physical speaker routing per channel</System:String>
     <System:String x:Key="LumiMascotTitle">Lumi Kitsune Mascot</System:String>
     <System:String x:Key="LumiMascotDescription">Show the audio-reactive Lumi mascot in the taskbar widget (when idle) and hub header</System:String>
+
+    <!-- LumiSound Redesigned Settings Keys -->
+    <System:String x:Key="NavWidgetAndLumiTitle">Widget &amp; Lumi</System:String>
+    <System:String x:Key="NavAboutTitle">About LumiSound</System:String>
+    <System:String x:Key="TrayIcon_LeftClickAudioHub">Open Audio Hub (Media)</System:String>
+    <System:String x:Key="TrayIcon_LeftClickMixer">Open Audio Mixer</System:String>
+    <System:String x:Key="TrayIcon_LeftClickSettings">Open Settings</System:String>
+
+    <System:String x:Key="HomeHeroSubtitle">All-in-One Windows 11 Audio Hub, Per-App Mixer &amp; Taskbar Widget — Obsidian + Cyan, 100% Free &amp; Zero Telemetry</System:String>
+    <System:String x:Key="HomeOpenHubBtn">Open Audio Hub</System:String>
+    <System:String x:Key="HomeOpenMixerBtn">Open Mixer</System:String>
+    <System:String x:Key="HomeStoreBtn">Microsoft Store</System:String>
+    <System:String x:Key="HomeWebsiteBtn">Website &amp; Releases</System:String>
+    <System:String x:Key="HomeSupportTitle">Support LumiSound</System:String>
+    <System:String x:Key="HomeSupportDesc">LumiSound is 100% free, open source (GNU GPL v3), with zero paywalled features or telemetry. If it improves your daily setup, voluntary support is appreciated:</System:String>
+    <System:String x:Key="HomeWebsiteLink">Website</System:String>
+    <System:String x:Key="HomeRateStoreText">Enjoying LumiSound? Star us on GitHub or leave a review on Microsoft Store!</System:String>
+
+    <System:String x:Key="LumiHubBannerTitle">All-in-One Audio Hub on your Taskbar</System:String>
+    <System:String x:Key="LumiHubBannerBody">Unifies SMTC media controls, per-app volume mixer, 1-click persistent routing [⇄], microphone control, YTM / Spotify / Amazon Music search, SteelSeries Sonar, and virtual audio devices in one Obsidian + Cyan panel.</System:String>
+    <System:String x:Key="LumiHubLiveDevicesTitle">Live Audio Devices</System:String>
+    <System:String x:Key="LumiHubDefaultOutputTitle">Default Playback Output</System:String>
+    <System:String x:Key="LumiHubDefaultOutputDesc">Switch Windows active default speakers or headphones instantly</System:String>
+    <System:String x:Key="LumiHubDefaultMicTitle">Default Microphone / Input</System:String>
+    <System:String x:Key="LumiHubDefaultMicDesc">Switch default capture device or toggle microphone mute</System:String>
+    <System:String x:Key="LumiHubRefreshDevices">Refresh</System:String>
+    <System:String x:Key="LumiHubMicMuted">Muted</System:String>
+    <System:String x:Key="LumiHubMicActive">Active</System:String>
+    <System:String x:Key="LumiHubNoMic">No microphone detected</System:String>
+    <System:String x:Key="LumiHubModulesTitle">Audio Hub Modules</System:String>
+    <System:String x:Key="LumiHubMediaBehaviorTitle">Media Behavior &amp; Filtering</System:String>
+    <System:String x:Key="LumiHubPauseOthersTitle">Auto-pause other players</System:String>
+    <System:String x:Key="LumiHubPauseOthersDesc">Automatically pause other active media sessions when a new one starts playing</System:String>
+    <System:String x:Key="LumiHubPinnedTitle">Pinned Media Source</System:String>
+    <System:String x:Key="LumiHubPinnedAuto">Automatic priority (follows active player)</System:String>
+    <System:String x:Key="LumiHubClearPinBtn">Clear Pin</System:String>
+    <System:String x:Key="LumiHubHardwareOsdTitle">Classic Hardware Key Flyouts (Optional)</System:String>
+    <System:String x:Key="LumiHubHardwareOsdDesc">Show lightweight popups on hardware media/volume key presses</System:String>
+
+    <System:String x:Key="LumiMascotSectionTitle">Lumi Kitsune Mascot</System:String>
+    <System:String x:Key="LumiHeadphonesTitle">Lumi Headphones</System:String>
+    <System:String x:Key="LumiHeadphonesDesc">Display cyan gaming headphones on Lumi in the widget and Audio Hub</System:String>
+    <System:String x:Key="LumiFurColorTitle">Lumi Fur Color</System:String>
+    <System:String x:Key="LumiFurColorDesc">Pick from 12 live shader colors synced across the taskbar and Audio Hub</System:String>
+    <System:String x:Key="TaskbarWidgetSectionTitle">Taskbar Widget</System:String>
+    <System:String x:Key="TaskbarWidgetAppearanceSectionTitle">Appearance, Controls &amp; Behavior</System:String>
+    <System:String x:Key="SeekbarModeNone">None</System:String>
+    <System:String x:Key="SeekbarModeBottomLine">Bottom Line</System:String>
+    <System:String x:Key="SeekbarModeCoverProgress">Cover Progress</System:String>
+
+    <System:String x:Key="SystemLanguageDesc">Choose the interface language for LumiSound</System:String>
+    <System:String x:Key="ResetDefaultsTitle">Reset Settings to Defaults</System:String>
+    <System:String x:Key="ResetDefaultsDesc">Restore all LumiSound options to clean Obsidian + Cyan defaults</System:String>
+    <System:String x:Key="ResetDefaultsBtn">Reset</System:String>
+    <System:String x:Key="ResetDefaultsConfirmTitle">Reset Settings</System:String>
+    <System:String x:Key="ResetDefaultsConfirmMsg">Are you sure you want to restore all LumiSound settings to their default values?</System:String>
+    <System:String x:Key="ResetDefaultsDoneMsg">Settings have been restored to defaults.</System:String>
+
+    <System:String x:Key="AboutAttributionTitle">Credits &amp; Base Project</System:String>
+    <System:String x:Key="AboutAttributionBody">LumiSound is an independent open-source fork of FluentFlyout developed by Alan Vázquez Cruz (ISaicargI). Deep gratitude to Hugo Li (unchihugo) and all FluentFlyout contributors and translators for creating the original foundation under the GNU GPL v3 license.</System:String>
+    <System:String x:Key="AboutUpstreamRepoBtn">Original FluentFlyout</System:String>
+    <System:String x:Key="AboutLumiRepoBtn">LumiSound Repository</System:String>
+    <System:String x:Key="AboutLicenseBtn">GNU GPL v3 License</System:String>
+    <System:String x:Key="AboutPrivacyBtn">Privacy Policy</System:String>
+    <System:String x:Key="AboutContributorsBody">Maintained by Alan Vázquez Cruz (ISaicargI), built on the open-source FluentFlyout community codebase (GNU GPL v3). Thanks to every developer and translator:</System:String>
+    <System:String x:Key="AboutStoreLink">Microsoft Store</System:String>
+    <System:String x:Key="AboutPackagesSubtitle">LumiSound is built using the following open-source libraries:</System:String>
+    <System:String x:Key="AboutBasedOnLink">Based on FluentFlyout (unchihugo)</System:String>
 </ResourceDictionary>

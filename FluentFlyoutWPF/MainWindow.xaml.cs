@@ -246,21 +246,9 @@ public partial class MainWindow : MicaWindow
 
     private void OnboardingExperiment(string previousVersion)
     {
-        // show onboarding to new users (no previous version stored = user has never run the app before)
         if (string.IsNullOrEmpty(previousVersion))
         {
-            if (ExperimentsService.HasExperiments)
-            {
-                if (ExperimentsService.CheckUuidInExperiment("onboarding") == "A")
-                    OnboardingWindow.ShowInstance();
-                else
-                {
-                    SettingsWindow.ShowInstance();
-                    _ = TelemetryService.SendTelemetryEventAsync("onboarding_completed", "onboarding");
-                }
-            }
-            else
-                OnboardingWindow.ShowInstance();
+            SettingsWindow.ShowInstance();
         }
     }
 
@@ -2363,16 +2351,25 @@ public partial class MainWindow : MicaWindow
         }
     }
 
-    private void nIcon_LeftClick(Wpf.Ui.Tray.Controls.NotifyIcon sender, RoutedEventArgs e) // change the behavior of the tray icon
+    public void OpenAudioHub(bool openMixerTab = false)
+    {
+        taskbarWindow?.ToggleSourcesHub(openMixerTab);
+    }
+
+    private void nIcon_LeftClick(Wpf.Ui.Tray.Controls.NotifyIcon sender, RoutedEventArgs e)
     {
         if (SettingsManager.Current.NIconLeftClick == 0)
         {
-            openSettings(sender, e);
-            //Wpf.Ui.Appearance.ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica); // to change the theme
-            //ThemeService themeService = new ThemeService();
-            //themeService.ChangeTheme(MicaWPF.Core.Enums.WindowsTheme.Light);
+            taskbarWindow?.ToggleSourcesHub(openMixerTab: false);
         }
-        else if (SettingsManager.Current.NIconLeftClick == 1) ShowMediaFlyout(withVolume: true);
+        else if (SettingsManager.Current.NIconLeftClick == 1)
+        {
+            taskbarWindow?.ToggleSourcesHub(openMixerTab: true);
+        }
+        else
+        {
+            openSettings(sender, e);
+        }
     }
 
     private Task PauseOtherSessions(MediaSession currentMediaSession)
