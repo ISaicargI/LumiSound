@@ -719,10 +719,10 @@ public partial class UserSettings : ObservableObject
     [XmlIgnore]
     public bool IsPremiumUnlockedBannerOpen
     {
-        get => IsStoreVersion && IsPremiumUnlocked && !PremiumUnlockedBannerClosedOnce;
+        get => false;
         set
         {
-            if (!value && IsStoreVersion && IsPremiumUnlocked)
+            if (!value)
             {
                 PremiumUnlockedBannerClosedOnce = true;
             }
@@ -1004,14 +1004,6 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
 
-        // Check premium status before allowing widget to be enabled
-        if (newValue && !SettingsManager.Current.IsPremiumUnlocked)
-        {
-            // Revert the change if premium is not unlocked
-            TaskbarWidgetEnabled = false;
-            return;
-        }
-
         UpdateTaskbar();
     }
 
@@ -1182,13 +1174,6 @@ public partial class UserSettings : ObservableObject
     partial void OnVolumeMixerHighlightActiveAppsChanged(bool oldValue, bool newValue)
     {
         if (oldValue == newValue || _initializing) return;
-
-        // Check premium status before allowing highlight to be enabled
-        if (newValue && !SettingsManager.Current.IsPremiumUnlocked)
-        {
-            VolumeMixerHighlightActiveApps = false;
-            return;
-        }
     }
 
     partial void OnVolumeControlEnabledChanged(bool oldValue, bool newValue)

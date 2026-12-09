@@ -70,7 +70,7 @@ public class LicenseManager
     private LicenseManager()
     {
         _isInitialized = false;
-        _isPremiumUnlocked = false;
+        _isPremiumUnlocked = true;
     }
 
     /// <summary>
@@ -104,18 +104,16 @@ public class LicenseManager
 
             if (!_isStoreVersion)
             {
-                // Self-compiled or GitHub version - unlock premium for free
-                Logger.Info("Non-Store version detected. Premium unlocked.");
-
-                _isPremiumUnlocked = true;
+                // Self-compiled or GitHub version - unlock all features for free
+                Logger.Info("Non-Store version detected. All features unlocked.");
             }
             else
             {
-                // Store version - check if premium add-on is purchased
-                Logger.Info("Store version detected (SKU: {Sku})", _appLicense?.SkuStoreId);
-                _isSubscriptionCohort = ExperimentsService.CheckUuidInExperiment(PremiumTypeExperiment) == "B";
-                await CheckPremiumStatusAsync();
+                // LumiSound is 100% free and open source (GPL v3) on Microsoft Store too
+                Logger.Info("Store version detected (SKU: {Sku}). All features unlocked.", _appLicense?.SkuStoreId);
             }
+
+            _isPremiumUnlocked = true;
 
             _isInitialized = true;
         }
