@@ -11,7 +11,7 @@
     <AssemblyName>LumiSound</AssemblyName>
     <Product>LumiSound</Product>
     <Authors>Alan Vázquez Cruz (ISaicargI)</Authors>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <AssemblyTitle>LumiSound</AssemblyTitle>
     <Company>ISaicargI</Company>
     <Platforms>x64;ARM64</Platforms>

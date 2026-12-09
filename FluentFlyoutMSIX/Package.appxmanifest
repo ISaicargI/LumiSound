@@ -11,7 +11,7 @@
   <Identity
     Name="Saicarg.LumiSound"
     Publisher="CN=E830A0ED-3BAA-49BA-BE7B-18352C4AF4FC"
-    Version="1.1.1.0" />
+    Version="1.1.2.0" />
 
   <Properties>
     <DisplayName>LumiSound</DisplayName>
