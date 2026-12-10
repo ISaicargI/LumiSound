@@ -3,74 +3,85 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace FluentFlyout.SourceGenerators
 {
     [Generator]
-    public class SearchItemsGenerator : ISourceGenerator
+    public class SearchItemsGenerator : IIncrementalGenerator
     {
-        public void Initialize(GeneratorInitializationContext context) { }
+        public void Initialize(IncrementalGeneratorInitializationContext context)
+        {
+            var searchItems = context.AdditionalTextsProvider
+                .Where(static file => file.Path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && file.Path.Replace('\\', '/').IndexOf("/Pages/", StringComparison.OrdinalIgnoreCase) >= 0)
+                .Select(static (file, cancellationToken) => GetSearchItems(file, cancellationToken))
+                .Collect();
 
-        public void Execute(GeneratorExecutionContext context)
+            context.RegisterSourceOutput(searchItems, static (sourceContext, files) => Generate(sourceContext, files));
+        }
+
+        private static List<(string pageType, string resourceKey, string elementId)> GetSearchItems(AdditionalText file, CancellationToken cancellationToken)
         {
             var searchItems = new List<(string pageType, string resourceKey, string elementId)>();
+            var pageName = Path.GetFileNameWithoutExtension(file.Path);
 
-            foreach (var file in context.AdditionalFiles.Where(f => f.Path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && f.Path.Replace('\\', '/').IndexOf("/Pages/", StringComparison.OrdinalIgnoreCase) >= 0))
+            try
             {
-                var pageName = Path.GetFileNameWithoutExtension(file.Path);
+                var text = file.GetText(cancellationToken)?.ToString();
+                if (string.IsNullOrWhiteSpace(text)) return searchItems;
 
-                try
+                var doc = XDocument.Parse(text);
+                foreach (var element in doc.Descendants())
                 {
-                    var text = file.GetText(context.CancellationToken)?.ToString();
-                    if (string.IsNullOrWhiteSpace(text)) continue;
-
-                    var doc = XDocument.Parse(text);
-                    foreach (var element in doc.Descendants())
+                    var tagAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Tag");
+                    if (tagAttr != null && tagAttr.Value == "Indexable")
                     {
-                        var tagAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Tag");
-                        if (tagAttr != null && tagAttr.Value == "Indexable")
+                        // Find the first TextBlock with a DynamicResource binding
+                        var textBlocks = element.Descendants().Where(e => e.Name.LocalName == "TextBlock");
+                        string? resourceKey = null;
+                        foreach (var tb in textBlocks)
                         {
-                            // Find the first TextBlock with a DynamicResource binding
-                            var textBlocks = element.Descendants().Where(e => e.Name.LocalName == "TextBlock");
-                            string? resourceKey = null;
-                            foreach (var tb in textBlocks)
+                            var textAttr = tb.Attributes().FirstOrDefault(a => a.Name.LocalName == "Text");
+                            if (textAttr != null && textAttr.Value.StartsWith("{DynamicResource ") && textAttr.Value.EndsWith("}"))
                             {
-                                var textAttr = tb.Attributes().FirstOrDefault(a => a.Name.LocalName == "Text");
-                                if (textAttr != null && textAttr.Value.StartsWith("{DynamicResource ") && textAttr.Value.EndsWith("}"))
-                                {
-                                    resourceKey = textAttr.Value.Substring("{DynamicResource ".Length, textAttr.Value.Length - "{DynamicResource ".Length - 1).Trim();
-                                    break;
-                                }
+                                resourceKey = textAttr.Value.Substring("{DynamicResource ".Length, textAttr.Value.Length - "{DynamicResource ".Length - 1).Trim();
+                                break;
                             }
+                        }
 
-                            // If no TextBlock, maybe the element itself has a Text property
-                            if (resourceKey == null)
+                        // If no TextBlock, maybe the element itself has a Text property
+                        if (resourceKey == null)
+                        {
+                            var textAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Text");
+                            if (textAttr != null && textAttr.Value.StartsWith("{DynamicResource ") && textAttr.Value.EndsWith("}"))
                             {
-                                var textAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Text");
-                                if (textAttr != null && textAttr.Value.StartsWith("{DynamicResource ") && textAttr.Value.EndsWith("}"))
-                                {
-                                    resourceKey = textAttr.Value.Substring("{DynamicResource ".Length, textAttr.Value.Length - "{DynamicResource ".Length - 1).Trim();
-                                }
+                                resourceKey = textAttr.Value.Substring("{DynamicResource ".Length, textAttr.Value.Length - "{DynamicResource ".Length - 1).Trim();
                             }
-                            // Also check content or header... let's keep it simple for now and see if TextBlocks are enough.
+                        }
 
-                            var nameAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Name");
+                        // Also check content or header... let's keep it simple for now and see if TextBlocks are enough.
 
-                            if (nameAttr != null && resourceKey != null)
-                            {
-                                searchItems.Add((pageName, resourceKey, nameAttr.Value));
-                            }
+                        var nameAttr = element.Attributes().FirstOrDefault(a => a.Name.LocalName == "Name");
+
+                        if (nameAttr != null && resourceKey != null)
+                        {
+                            searchItems.Add((pageName, resourceKey, nameAttr.Value));
                         }
                     }
                 }
-                catch (Exception)
-                {
-                    // Ignore parsing errors
-                }
+            }
+            catch (Exception)
+            {
+                // Ignore parsing errors
             }
 
+            return searchItems;
+        }
+
+        private static void Generate(SourceProductionContext context, IEnumerable<List<(string pageType, string resourceKey, string elementId)>> files)
+        {
             var sb = new StringBuilder();
             sb.AppendLine("// <auto-generated/>");
             sb.AppendLine("using System;");
@@ -81,7 +92,7 @@ namespace FluentFlyout.SourceGenerators
             sb.AppendLine("        public static readonly (Type TargetPageType, string ResourceKey, string TargetElementId)[] SearchItems = new (Type, string, string)[]");
             sb.AppendLine("        {");
 
-            foreach (var item in searchItems)
+            foreach (var item in files.SelectMany(static items => items))
             {
                 sb.AppendLine($"            (typeof(Pages.{item.pageType}), \"{item.resourceKey}\", \"{item.elementId}\"),");
             }
