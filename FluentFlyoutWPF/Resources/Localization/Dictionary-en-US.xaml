@@ -104,7 +104,7 @@ hides repeat, shuffle and player info</System:String>
     <System:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Audio Peak Threshold</System:String>
     <System:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">How loud audio must be for the bars to reach their maximum height</System:String>
     <System:String x:Key="TaskbarVisualizerOutputDeviceTitle">Output Device</System:String>
-    <System:String x:Key="TaskbarVisualizerOutputDeviceDescription">Change what the visualizer listens to by switching FluentFlyout's output device.</System:String>
+    <System:String x:Key="TaskbarVisualizerOutputDeviceDescription">Change what the visualizer listens to by switching LumiSound's output device.</System:String>
     <System:String x:Key="TaskbarVisualizerClickableTitle">Click to open Settings</System:String>
     <System:String x:Key="TaskbarVisualizerClickableDescription">Clicking the visualizer will open its settings page</System:String>
     <System:String x:Key="PremiumFeatureTitle">Premium Feature</System:String>
@@ -387,4 +387,6 @@ or leave a review on Microsoft Store!</System:String>
     <System:String x:Key="AboutStoreLink">Microsoft Store</System:String>
     <System:String x:Key="AboutPackagesSubtitle">LumiSound is built using the following open-source libraries:</System:String>
     <System:String x:Key="AboutBasedOnLink">Based on FluentFlyout (unchihugo)</System:String>
+    <System:String x:Key="LumiAccentColorTitle">LumiSound Accent Color</System:String>
+    <System:String x:Key="LumiAccentColorDesc">Choose a color preset for the Audio Hub, sliders, taskbar progress bar, and visualizer.</System:String>
 </ResourceDictionary>

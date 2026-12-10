@@ -1,11 +1,15 @@
 // Copyright (c) 2026 Alan Vázquez Cruz (ISaicargI)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using FluentFlyout.Classes;
 using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
+using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Windows;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.Pages;
@@ -14,12 +18,76 @@ public partial class LumiSoundHubPage : Page
 {
     private sealed record DeviceComboItem(string Id, string Name);
     private bool _syncingDevices;
+    private readonly Dictionary<string, Border> _accentRings = new(StringComparer.OrdinalIgnoreCase);
 
     public LumiSoundHubPage()
     {
         InitializeComponent();
         DataContext = SettingsManager.Current;
-        Loaded += (_, _) => RefreshAudioState();
+        BuildAccentSwatches();
+        Loaded += (_, _) =>
+        {
+            RefreshAudioState();
+            UpdateAccentSelection(LumiAccentPalette.Current.Id);
+        };
+    }
+
+    private void BuildAccentSwatches()
+    {
+        AccentColorSwatchesPanel.Children.Clear();
+        _accentRings.Clear();
+        bool isSpanish = string.Equals(LocalizationManager.LanguageCode, "es", StringComparison.OrdinalIgnoreCase);
+        string activeId = LumiAccentPalette.Current.Id;
+
+        foreach (var preset in LumiAccentPalette.Presets)
+        {
+            string capturedId = preset.Id;
+            var dot = new Border
+            {
+                Width = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                Background = new SolidColorBrush(preset.Accent),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x88, 0x00, 0x00, 0x00)),
+                BorderThickness = new Thickness(1)
+            };
+
+            bool isSelected = string.Equals(activeId, capturedId, StringComparison.OrdinalIgnoreCase);
+            var ring = new Border
+            {
+                Width = 26,
+                Height = 26,
+                CornerRadius = new CornerRadius(13),
+                Margin = new Thickness(2),
+                Padding = new Thickness(2),
+                BorderThickness = new Thickness(2),
+                BorderBrush = isSelected ? new SolidColorBrush(Colors.White) : Brushes.Transparent,
+                Background = Brushes.Transparent,
+                Cursor = Cursors.Hand,
+                ToolTip = LumiAccentPalette.GetLocalizedName(capturedId, isSpanish),
+                Child = dot
+            };
+
+            ring.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                LumiAccentPalette.SetGlobalAccent(capturedId);
+                UpdateAccentSelection(capturedId);
+            };
+
+            _accentRings[capturedId] = ring;
+            AccentColorSwatchesPanel.Children.Add(ring);
+        }
+    }
+
+    private void UpdateAccentSelection(string activeId)
+    {
+        var white = new SolidColorBrush(Colors.White);
+        foreach (var kv in _accentRings)
+        {
+            bool sel = string.Equals(kv.Key, activeId, StringComparison.OrdinalIgnoreCase);
+            kv.Value.BorderBrush = sel ? white : Brushes.Transparent;
+        }
     }
 
     private void RefreshAudioState()

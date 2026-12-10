@@ -10,6 +10,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Windows.Automation;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,7 +36,7 @@ public static class YtMusicApiBridge
         return c;
     }
 
-    public record SearchSongItem(string VideoId, string Title, string Subtitle, string? ThumbnailUrl, string Kind);
+    public record SearchSongItem(string VideoId, string Title, string Subtitle, string? ThumbnailUrl, string Kind, string? ExternalUrl = null);
     public record QueueTrackItem(int Index, string VideoId, string Title, string Artist, string Duration, string? ThumbnailUrl, bool Selected);
 
     public static bool IsYtMusicSession(string? sessionId)
@@ -400,14 +401,17 @@ public static class YtMusicApiBridge
         return false;
     }
 
+    // Official YouTube Music InnerTube filter parameter for "Songs" (Canciones) only — excludes Music Videos
+    private const string YtmSongsOnlyParams = "EgWKAQIIAWoMEAMQBBAJEAoQBRAV";
+
     private static async Task<List<SearchSongItem>> SearchSongsPublicInnertubeAsync(string query)
     {
         var results = new List<SearchSongItem>();
         try
         {
-            var payload = new
+            var payload = new Dictionary<string, object>
             {
-                context = new
+                ["context"] = new
                 {
                     client = new
                     {
@@ -417,7 +421,8 @@ public static class YtMusicApiBridge
                         gl = "MX"
                     }
                 },
-                query = query.Trim()
+                ["query"] = query.Trim(),
+                ["params"] = YtmSongsOnlyParams
             };
             string json = JsonSerializer.Serialize(payload);
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -434,18 +439,28 @@ public static class YtMusicApiBridge
         return results.Take(8).ToList();
     }
 
-    // --- Structured JSON YouTube Music Search (Extracts Songs, Videos, Covers & Artist Matches + Album Thumbnails!) ---
+    // --- Structured JSON YouTube Music Search (Songs-only, matching normal YTM Songs list) ---
     public static async Task<List<SearchSongItem>> SearchSongsAsync(string query, Action<string>? onStatus = null)
     {
         var results = new List<SearchSongItem>();
         if (string.IsNullOrWhiteSpace(query)) return results;
 
+        // Prefer Songs-only InnerTube search first so results match YouTube Music's normal Songs list (zero Videos)
+        results = await SearchSongsPublicInnertubeAsync(query);
+        if (results.Count > 0)
+            return results.Take(8).ToList();
+
         if (await IsYtMusicApiAliveAsync())
         {
             try
             {
-                string payload = JsonSerializer.Serialize(new { query = query.Trim() });
-                using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                var payload = new Dictionary<string, object>
+                {
+                    ["query"] = query.Trim(),
+                    ["params"] = YtmSongsOnlyParams
+                };
+                string json = JsonSerializer.Serialize(payload);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
                 using var resp = await _http.PostAsync("/api/v1/search", content);
                 if (resp.IsSuccessStatusCode)
                 {
@@ -458,10 +473,7 @@ public static class YtMusicApiBridge
             catch { }
         }
 
-        if (results.Count > 0)
-            return results.Take(8).ToList();
-
-        return await SearchSongsPublicInnertubeAsync(query);
+        return results.Take(8).ToList();
     }
 
     private static void ExtractSearchItemsRecursive(JsonElement node, List<SearchSongItem> results, HashSet<string> seen)
@@ -552,11 +564,14 @@ public static class YtMusicApiBridge
         }
 
         if (string.IsNullOrWhiteSpace(title)) return;
-        string kind = subtitle.Contains("Vídeo", StringComparison.OrdinalIgnoreCase) || subtitle.Contains("Video", StringComparison.OrdinalIgnoreCase)
-            ? "Video"
-            : "Canción";
+        // Strictly filter out Music Videos / Podcasts so only Songs appear
+        if (subtitle.Contains("Vídeo", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("Video", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("visualizaciones", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("views", StringComparison.OrdinalIgnoreCase))
+            return;
 
-        results.Add(new SearchSongItem(videoId, title, string.IsNullOrWhiteSpace(subtitle) ? "YouTube Music" : subtitle, thumb, kind));
+        results.Add(new SearchSongItem(videoId, title, string.IsNullOrWhiteSpace(subtitle) ? "YouTube Music" : subtitle, thumb, "Canción"));
     }
 
     private static string ExtractRunsText(JsonElement parent, string propName)
@@ -983,7 +998,14 @@ public static class YtMusicApiBridge
 
         var (alive, initialVid, initialPaused) = await TryGetCurrentSongStateAsync(1200);
         if (!alive)
-            return await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: false, onStatus);
+        {
+            bool launched = await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: false, onStatus);
+            if (launched) return true;
+
+            // Graceful fallback when Pear/YTM Desktop local API isn't active (or user runs YTM PWA/browser):
+            // open the exact track URL directly so playback always succeeds.
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
 
         try
         {
@@ -1168,9 +1190,26 @@ public static class YtMusicApiBridge
             }
 
             if (prevItems.Count == 0)
-                return await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: true, onStatus);
+            {
+                bool reloaded = await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: true, onStatus);
+                if (reloaded) return true;
+            }
 
-            return false;
+            // Fallback: open exact track URL directly so playback never dead-ends
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
+        catch
+        {
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
+    }
+
+    private static bool TryOpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            return true;
         }
         catch
         {
@@ -1197,10 +1236,11 @@ public static class YtMusicApiBridge
                 string artist = item.TryGetProperty("artistName", out var a) ? (a.GetString() ?? "") : "";
                 string album = item.TryGetProperty("collectionName", out var c) ? (c.GetString() ?? "") : "";
                 string? art = item.TryGetProperty("artworkUrl100", out var w) ? w.GetString()?.Replace("100x100bb", "120x120bb") : null;
+                string? trackUrl = item.TryGetProperty("trackViewUrl", out var u) ? u.GetString() : null;
                 if (string.IsNullOrWhiteSpace(title)) continue;
 
                 string sub = string.IsNullOrWhiteSpace(album) ? artist : $"{artist} • {album}";
-                results.Add(new SearchSongItem(string.Empty, title, sub, art, "Canción"));
+                results.Add(new SearchSongItem(string.Empty, title, sub, art, "Canción", trackUrl));
             }
         }
         catch { }
@@ -1208,44 +1248,813 @@ public static class YtMusicApiBridge
         return results;
     }
 
-    public static async Task LaunchAndSearchSpotifyAsync(string query)
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    [DllImport("user32.dll")]
+    private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+    private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+    private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+    private static IntPtr GetWindowLongPtrSafe(IntPtr hWnd, int nIndex) =>
+        IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new IntPtr(GetWindowLong32(hWnd, nIndex));
+
+    private static IntPtr SetWindowLongPtrSafe(IntPtr hWnd, int nIndex, IntPtr dwNewLong) =>
+        IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : new IntPtr(SetWindowLong32(hWnd, nIndex, dwNewLong.ToInt32()));
+
+    private const uint WM_KEYDOWN = 0x0100;
+    private const uint WM_KEYUP = 0x0101;
+    private const int VK_RETURN = 0x0D;
+    private const int SW_HIDE = 0;
+    private const int SW_SHOWNOACTIVATE = 4;
+    private const int SW_SHOWMINNOACTIVE = 7;
+    private const int GWL_EXSTYLE = -20;
+    private const long WS_EX_TRANSPARENT = 0x00000020L;
+    private const long WS_EX_LAYERED = 0x00080000L;
+    private const long WS_EX_NOACTIVATE = 0x08000000L;
+    private const uint LWA_ALPHA = 0x00000002;
+    private static readonly IntPtr HWND_BOTTOM = new(1);
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOACTIVATE = 0x0010;
+
+    /// <summary>
+    /// Keeps an external app window 100% invisible (alpha=0, click-through, bottom Z-order)
+    /// while Chromium/WebView renders its UIA tree in the background, and restores its
+    /// original state cleanly on Dispose — ZERO foreground popups, ZERO terminal-like flashing.
+    /// </summary>
+    private sealed class StealthWindowScope : IDisposable
     {
-        string clean = query.Trim();
+        private readonly IntPtr _hwnd;
+        private readonly bool _cloaked;
+        private readonly bool _wasVisible;
+        private readonly IntPtr _origExStyle;
+
+        public StealthWindowScope(IntPtr hwnd, bool wasAlreadyForeground, bool launchedFresh)
+        {
+            _hwnd = hwnd;
+            if (hwnd == IntPtr.Zero) return;
+
+            _wasVisible = IsWindowVisible(hwnd);
+            bool isMin = IsIconic(hwnd);
+
+            // If user already has the window open (foreground OR sitting quietly behind other windows),
+            // do NOT touch its visibility or Z-order at all — UIA works directly in place.
+            if (!launchedFresh && _wasVisible && !isMin)
+                return;
+
+            // Otherwise (minimized, hidden in tray, or freshly launched):
+            // make it 100% invisible + click-through + bottom Z-order BEFORE waking its UIA tree.
+            _origExStyle = GetWindowLongPtrSafe(hwnd, GWL_EXSTYLE);
+            long stealthStyle = _origExStyle.ToInt64() | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+            SetWindowLongPtrSafe(hwnd, GWL_EXSTYLE, new IntPtr(stealthStyle));
+            SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            _cloaked = true;
+        }
+
+        public void Dispose()
+        {
+            if (!_cloaked || _hwnd == IntPtr.Zero) return;
+            try
+            {
+                if (!_wasVisible)
+                    ShowWindow(_hwnd, SW_HIDE);
+                else
+                    ShowWindow(_hwnd, SW_SHOWMINNOACTIVE);
+
+                SetLayeredWindowAttributes(_hwnd, 0, 255, LWA_ALPHA);
+                SetWindowLongPtrSafe(_hwnd, GWL_EXSTYLE, _origExStyle);
+            }
+            catch { }
+        }
+    }
+
+    private static string NormalizeSearchToken(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        // Strip parenthetical suffixes like "(Remastered)" / "(Live)" and diacritics for reliable UIA label matching
+        string trimmed = text.Split('(')[0].Split('[')[0].Trim();
+        string formD = trimmed.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(formD.Length);
+        foreach (char ch in formD)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(char.ToLowerInvariant(ch));
+        }
+        return sb.ToString().Normalize(NormalizationForm.FormC).Trim();
+    }
+
+    private static IntPtr FindMainWindowHandle(string processName)
+    {
+        IntPtr hwnd = IntPtr.Zero;
+        var pids = new HashSet<uint>();
         try
         {
-            bool running = HasRunningProcess("Spotify");
-            if (!running)
+            var procs = Process.GetProcessesByName(processName);
+            foreach (var p in procs)
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = @"shell:AppsFolder\SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify",
-                    UseShellExecute = true
-                });
+                pids.Add((uint)p.Id);
+                if (hwnd == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero)
+                    hwnd = p.MainWindowHandle;
+                p.Dispose();
+            }
+        }
+        catch { }
 
-                var sw = Stopwatch.StartNew();
-                while (sw.ElapsedMilliseconds < 5000)
+        if (hwnd != IntPtr.Zero || pids.Count == 0)
+            return hwnd;
+
+        // Fallback for apps minimized to system tray (MainWindowHandle == 0 while Chrome_WidgetWin_1 still exists)
+        IntPtr fallback = IntPtr.Zero;
+        try
+        {
+            EnumWindows((h, _) =>
+            {
+                GetWindowThreadProcessId(h, out uint wndPid);
+                if (!pids.Contains(wndPid)) return true;
+
+                var cls = new StringBuilder(64);
+                GetClassName(h, cls, cls.Capacity);
+                string clsStr = cls.ToString();
+                if (clsStr.Equals("Chrome_WidgetWin_1", StringComparison.OrdinalIgnoreCase) ||
+                    GetWindowTextLength(h) > 0)
                 {
-                    await Task.Delay(300);
-                    var procs = Process.GetProcessesByName("Spotify");
-                    bool ready = procs.Any(p => p.MainWindowHandle != IntPtr.Zero);
-                    foreach (var p in procs) p.Dispose();
-                    if (ready)
+                    if (IsWindowVisible(h) || IsIconic(h))
                     {
-                        await Task.Delay(500);
-                        break;
+                        hwnd = h;
+                        return false;
+                    }
+                    if (fallback == IntPtr.Zero && clsStr.Equals("Chrome_WidgetWin_1", StringComparison.OrdinalIgnoreCase))
+                        fallback = h;
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch { }
+
+        return hwnd != IntPtr.Zero ? hwnd : fallback;
+    }
+
+    private static async Task<IntPtr> LaunchProcessCloakedAsync(string processName, Action startAction, int maxWaitMs = 8000)
+    {
+        startAction();
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < maxWaitMs)
+        {
+            IntPtr hwnd = FindMainWindowHandle(processName);
+            if (hwnd != IntPtr.Zero)
+            {
+                // Immediately cloak before first paint so user sees ZERO flash
+                try
+                {
+                    IntPtr orig = GetWindowLongPtrSafe(hwnd, GWL_EXSTYLE);
+                    SetWindowLongPtrSafe(hwnd, GWL_EXSTYLE, new IntPtr(orig.ToInt64() | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE));
+                    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
+                    SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
+                catch { }
+                return hwnd;
+            }
+            await Task.Delay(35);
+        }
+        return IntPtr.Zero;
+    }
+
+    private static bool TryInvokeElement(AutomationElement? el)
+    {
+        if (el == null) return false;
+        try
+        {
+            if (el.TryGetCurrentPattern(InvokePattern.Pattern, out var invObj) && invObj is InvokePattern inv)
+            {
+                inv.Invoke();
+                return true;
+            }
+            if (el.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var selObj) && selObj is SelectionItemPattern sel)
+            {
+                sel.Select();
+                return true;
+            }
+            if (el.TryGetCurrentPattern(TogglePattern.Pattern, out var togObj) && togObj is TogglePattern tog)
+            {
+                tog.Toggle();
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static async Task<bool> TrySetSpotifySearchQueryViaUiaAsync(IntPtr hwnd, string fullQuery, int maxWaitMs = 2800)
+    {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < maxWaitMs)
+        {
+            try
+            {
+                var root = AutomationElement.FromHandle(hwnd);
+                if (root != null)
+                {
+                    var winRect = root.Current.BoundingRectangle;
+                    if (!winRect.IsEmpty && winRect.Height >= 200)
+                    {
+                        var edits = root.FindAll(TreeScope.Descendants,
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+                        if (edits != null && edits.Count > 0)
+                        {
+                            AutomationElement? topSearchBox = null;
+                            double bestTop = double.MaxValue;
+                            for (int i = 0; i < edits.Count; i++)
+                            {
+                                var ed = edits[i];
+                                System.Windows.Rect rect;
+                                try { rect = ed.Current.BoundingRectangle; }
+                                catch { continue; }
+
+                                if (rect.IsEmpty || rect.Width < 80) continue;
+                                if (rect.Top < winRect.Top + 120 && rect.Top < bestTop)
+                                {
+                                    bestTop = rect.Top;
+                                    topSearchBox = ed;
+                                }
+                            }
+
+                            if (topSearchBox != null &&
+                                topSearchBox.TryGetCurrentPattern(ValuePattern.Pattern, out var vpObj) &&
+                                vpObj is ValuePattern vp)
+                            {
+                                vp.SetValue(fullQuery);
+                                PostMessage(hwnd, WM_KEYDOWN, (IntPtr)VK_RETURN, IntPtr.Zero);
+                                PostMessage(hwnd, WM_KEYUP, (IntPtr)VK_RETURN, IntPtr.Zero);
+                                return true;
+                            }
+                        }
                     }
                 }
             }
+            catch { }
 
-            Process.Start(new ProcessStartInfo
+            await Task.Delay(220);
+        }
+        return false;
+    }
+
+    private static async Task<bool> TrySelectSongsFilterTabInSpotifyAsync(IntPtr hwnd, int maxWaitMs = 2200)
+    {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < maxWaitMs)
+        {
+            try
             {
-                FileName = $"spotify:search:{Uri.EscapeDataString(clean)}",
-                UseShellExecute = true
-            });
-            TryBringProcessWindowToFront("Spotify");
+                var root = AutomationElement.FromHandle(hwnd);
+                if (root != null)
+                {
+                    var winRect = root.Current.BoundingRectangle;
+                    if (!winRect.IsEmpty)
+                    {
+                        double minLeft = winRect.Width >= 850 ? winRect.Left + Math.Max(250, winRect.Width * 0.22) : winRect.Left + 40;
+                        double maxTop = winRect.Top + 210;
+
+                        var cond = new OrCondition(
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.RadioButton),
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem),
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink));
+
+                        var chips = root.FindAll(TreeScope.Descendants, cond);
+                        if (chips != null)
+                        {
+                            for (int i = 0; i < chips.Count; i++)
+                            {
+                                var chip = chips[i];
+                                string name;
+                                System.Windows.Rect rect;
+                                try
+                                {
+                                    name = (chip.Current.Name ?? string.Empty).Trim();
+                                    rect = chip.Current.BoundingRectangle;
+                                }
+                                catch { continue; }
+
+                                if (rect.IsEmpty || rect.Left < minLeft || rect.Top > maxTop) continue;
+                                if (name.Equals("Canciones", StringComparison.OrdinalIgnoreCase) ||
+                                    name.Equals("Songs", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    if (TryInvokeElement(chip))
+                                        return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            await Task.Delay(250);
+        }
+        return false;
+    }
+
+    private static async Task<bool> TryInvokePlayButtonInWindowAsync(
+        string processName,
+        string? expectedTitle,
+        string? expectedArtist = null,
+        int maxWaitMs = 5500)
+    {
+        bool isSpotify = processName.Equals("Spotify", StringComparison.OrdinalIgnoreCase);
+        string normTitle = NormalizeSearchToken(expectedTitle);
+        string normArtist = NormalizeSearchToken(expectedArtist);
+        var titleWords = normTitle.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length >= 2).ToArray();
+        var artistWords = normArtist.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length >= 3).ToArray();
+        var sw = Stopwatch.StartNew();
+
+        while (sw.ElapsedMilliseconds < maxWaitMs)
+        {
+            await Task.Delay(350);
+
+            IntPtr hwnd = FindMainWindowHandle(processName);
+            if (hwnd == IntPtr.Zero) continue;
+
+            try
+            {
+                var root = AutomationElement.FromHandle(hwnd);
+                if (root == null) continue;
+
+                var winRect = root.Current.BoundingRectangle;
+                if (winRect.IsEmpty || winRect.Height < 200) continue;
+
+                // Spotify has a left library sidebar and right Now-Playing panel;
+                // Amazon Music has a top nav bar and full-width results (NO left sidebar!).
+                double minTop = winRect.Top + (isSpotify ? 125 : 95);
+                double maxBottom = winRect.Bottom - 95;
+                double minLeft = isSpotify
+                    ? (winRect.Width >= 850 ? winRect.Left + Math.Max(260, winRect.Width * 0.23) : winRect.Left + 80)
+                    : winRect.Left + 12;
+                double maxRight = isSpotify
+                    ? (winRect.Width >= 1050 ? winRect.Right - Math.Max(260, winRect.Width * 0.20) : winRect.Right - 20)
+                    : winRect.Right - 12;
+
+                var buttons = root.FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+                if (buttons == null || buttons.Count == 0) continue;
+
+                AutomationElement? bestBtn = null;
+                int bestScore = 0;
+                double bestTop = double.MaxValue;
+                AutomationElement? topmostGenericPlay = null;
+                double genericPlayTop = double.MaxValue;
+
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var btn = buttons[i];
+                    string name;
+                    System.Windows.Rect rect;
+                    try
+                    {
+                        name = btn.Current.Name ?? string.Empty;
+                        rect = btn.Current.BoundingRectangle;
+                    }
+                    catch { continue; }
+
+                    if (rect.IsEmpty || rect.Width < 12 || rect.Height < 12) continue;
+                    if (rect.Top < minTop || rect.Bottom > maxBottom) continue;
+                    if (rect.Left < minLeft || rect.Right > maxRight) continue;
+
+                    string cleanName = name.Trim();
+                    bool isPlayPrefix =
+                        cleanName.StartsWith("Reproducir", StringComparison.OrdinalIgnoreCase) ||
+                        cleanName.StartsWith("Play", StringComparison.OrdinalIgnoreCase);
+                    if (!isPlayPrefix) continue;
+
+                    string normName = NormalizeSearchToken(cleanName);
+
+                    // Disqualify playlists, podcasts, albums, or mixes explicitly
+                    if (normName.Contains("playlist", StringComparison.Ordinal) ||
+                        normName.Contains("lista", StringComparison.Ordinal) ||
+                        normName.Contains("podcast", StringComparison.Ordinal) ||
+                        normName.Contains("episodio", StringComparison.Ordinal))
+                        continue;
+
+                    bool isExactGeneric =
+                        cleanName.Equals("Reproducir", StringComparison.OrdinalIgnoreCase) ||
+                        cleanName.Equals("Play", StringComparison.OrdinalIgnoreCase);
+                    if (isExactGeneric)
+                    {
+                        if (rect.Top < genericPlayTop)
+                        {
+                            genericPlayTop = rect.Top;
+                            topmostGenericPlay = btn;
+                        }
+                        continue;
+                    }
+
+                    // STRICT TITLE REQUIREMENT:
+                    // Never allow an artist-only match (e.g. "Regalo De Dios de Julión Álvarez")
+                    // to hijack a search for a different song ("Te Hubieras Ido Antes")!
+                    int titleScore = 0;
+                    if (!string.IsNullOrEmpty(normTitle))
+                    {
+                        if (normName.Contains(normTitle, StringComparison.Ordinal))
+                        {
+                            titleScore = 40;
+                        }
+                        else if (titleWords.Length > 0)
+                        {
+                            int matchedWords = titleWords.Count(w => normName.Contains(w, StringComparison.Ordinal));
+                            if (matchedWords == titleWords.Length)
+                                titleScore = 30;
+                            else if (matchedWords * 100 >= titleWords.Length * 60)
+                                titleScore = 16;
+                        }
+
+                        // Zero title match -> DISQUALIFY immediately regardless of artist!
+                        if (titleScore == 0)
+                            continue;
+                    }
+
+                    int artistScore = 0;
+                    if (!string.IsNullOrEmpty(normArtist))
+                    {
+                        if (normName.Contains(normArtist, StringComparison.Ordinal))
+                            artistScore = 25;
+                        else if (artistWords.Length > 0 && artistWords.Any(w => normName.Contains(w, StringComparison.Ordinal)))
+                            artistScore = 14;
+                    }
+
+                    int syntaxBonus = (normName.Contains(" de ", StringComparison.Ordinal) || normName.Contains(" by ", StringComparison.Ordinal)) ? 6 : 0;
+                    int score = titleScore + artistScore + syntaxBonus;
+
+                    if (score > bestScore || (score == bestScore && score > 0 && rect.Top < bestTop))
+                    {
+                        bestScore = score;
+                        bestTop = rect.Top;
+                        bestBtn = btn;
+                    }
+                }
+
+                // Strong verified title+artist match -> play immediately!
+                AutomationElement? target = null;
+                if (bestBtn != null && (bestScore >= 40 || (bestScore >= 24 && string.IsNullOrEmpty(normArtist))))
+                {
+                    target = bestBtn;
+                }
+                else if (sw.ElapsedMilliseconds >= 2200)
+                {
+                    target = bestBtn ?? topmostGenericPlay;
+                }
+
+                if (target != null && TryInvokeElement(target))
+                    return true;
+            }
+            catch { }
+        }
+
+        return false;
+    }
+
+    private static void StartSpotifySilentProcess()
+    {
+        try
+        {
+            string appDataExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Spotify", "Spotify.exe");
+            if (File.Exists(appDataExe))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = appDataExe,
+                    Arguments = "--minimized",
+                    WindowStyle = ProcessWindowStyle.Minimized,
+                    UseShellExecute = false
+                });
+                return;
+            }
         }
         catch { }
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = @"shell:AppsFolder\SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify",
+            UseShellExecute = true
+        });
+    }
+
+    public static async Task<bool> LaunchAndSearchSpotifyAsync(string query, string? expectedTitle = null, string? expectedArtist = null)
+    {
+        string clean = query.Trim();
+        IntPtr prevForeground = GetForegroundWindow();
+
+        try
+        {
+            IntPtr hwnd = FindMainWindowHandle("Spotify");
+            bool launchedFresh = false;
+            bool wasAlreadyForeground = (hwnd != IntPtr.Zero && prevForeground == hwnd);
+
+            if (hwnd == IntPtr.Zero)
+            {
+                launchedFresh = true;
+                hwnd = await LaunchProcessCloakedAsync("Spotify", StartSpotifySilentProcess, maxWaitMs: 8000);
+                if (hwnd != IntPtr.Zero)
+                    await Task.Delay(1200);
+            }
+
+            if (hwnd == IntPtr.Zero) return false;
+
+            using var stealth = new StealthWindowScope(hwnd, wasAlreadyForeground, launchedFresh);
+            if (launchedFresh || IsIconic(hwnd))
+                await Task.Delay(250);
+
+            // 1) Write clean multi-word query directly in Spotify's top Search Edit box via UIA
+            //    (NEVER shows '+' signs, NEVER brings Spotify to the foreground!)
+            bool typedViaUia = await TrySetSpotifySearchQueryViaUiaAsync(hwnd, clean, maxWaitMs: 3000);
+            if (!typedViaUia)
+            {
+                // Last-resort fallback only if Spotify UIA Edit was unavailable
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = $"spotify:search:{Uri.EscapeDataString(clean)}",
+                    UseShellExecute = true
+                });
+                await Task.Delay(900);
+                // Re-enforce bottom/invisible immediately in case ShellExecute tried to raise it
+                SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+            else
+            {
+                await Task.Delay(550);
+            }
+
+            // 2) Switch to Spotify's "Canciones" / "Songs" tab so playlists & lyric-matches never hijack playback
+            bool selectedSongsTab = await TrySelectSongsFilterTabInSpotifyAsync(hwnd, maxWaitMs: 2200);
+            if (selectedSongsTab)
+                await Task.Delay(550);
+
+            // 3) Invoke the strictly title-verified Song Play button in the center column
+            return await TryInvokePlayButtonInWindowAsync("Spotify", expectedTitle ?? clean, expectedArtist, maxWaitMs: 5000);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static async Task<bool> TrySaveSpotifyTrackToLibraryAsync(string query, string? expectedTitle = null, string? expectedArtist = null)
+    {
+        string clean = query.Trim();
+        IntPtr prevForeground = GetForegroundWindow();
+        try
+        {
+            IntPtr hwnd = FindMainWindowHandle("Spotify");
+            if (hwnd == IntPtr.Zero)
+            {
+                await LaunchAndSearchSpotifyAsync(clean, expectedTitle, expectedArtist);
+                return false;
+            }
+
+            bool wasForeground = (prevForeground == hwnd);
+            using var stealth = new StealthWindowScope(hwnd, wasForeground, launchedFresh: false);
+
+            if (!await TrySetSpotifySearchQueryViaUiaAsync(hwnd, clean, maxWaitMs: 2500))
+                return false;
+
+            await Task.Delay(550);
+            await TrySelectSongsFilterTabInSpotifyAsync(hwnd, maxWaitMs: 2000);
+            await Task.Delay(550);
+
+            var root = AutomationElement.FromHandle(hwnd);
+            if (root == null) return false;
+            var winRect = root.Current.BoundingRectangle;
+            double minTop = winRect.Top + 125;
+            double maxBottom = winRect.Bottom - 105;
+            double minLeft = winRect.Width >= 850 ? winRect.Left + Math.Max(260, winRect.Width * 0.23) : winRect.Left + 80;
+            double maxRight = winRect.Width >= 1050 ? winRect.Right - Math.Max(260, winRect.Width * 0.20) : winRect.Right - 20;
+
+            var buttons = root.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            if (buttons == null) return false;
+
+            AutomationElement? saveBtn = null;
+            double bestTop = double.MaxValue;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                var btn = buttons[i];
+                string name;
+                System.Windows.Rect rect;
+                try
+                {
+                    name = btn.Current.Name ?? string.Empty;
+                    rect = btn.Current.BoundingRectangle;
+                }
+                catch { continue; }
+
+                if (rect.IsEmpty || rect.Top < minTop || rect.Bottom > maxBottom || rect.Left < minLeft || rect.Right > maxRight)
+                    continue;
+
+                bool isAddBtn =
+                    name.Contains("Guardar en Tu biblioteca", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Agregar a Tus me gusta", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Añadir a Tus me gusta", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Agregar a playlist", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Save to Your Library", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Add to Liked Songs", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Add to playlist", StringComparison.OrdinalIgnoreCase);
+
+                if (isAddBtn && rect.Top < bestTop)
+                {
+                    bestTop = rect.Top;
+                    saveBtn = btn;
+                }
+            }
+
+            return TryInvokeElement(saveBtn);
+        }
+        catch { }
+
+        return false;
+    }
+
+    private static bool TrySubmitAmazonSearchViaUia(AutomationElement root, System.Windows.Rect winRect, System.Windows.Rect editRect, string cleanQuery)
+    {
+        try
+        {
+            // 1) Look for the circular '>' submit button to the right of Amazon's top search box
+            var buttons = root.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            if (buttons != null)
+            {
+                AutomationElement? rightmostSubmit = null;
+                double rightmostX = double.MinValue;
+
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var btn = buttons[i];
+                    string name;
+                    System.Windows.Rect r;
+                    try
+                    {
+                        name = (btn.Current.Name ?? string.Empty).Trim();
+                        r = btn.Current.BoundingRectangle;
+                    }
+                    catch { continue; }
+
+                    if (r.IsEmpty || r.Top > winRect.Top + 150) continue;
+                    // Must sit inside/immediately right of the search bar, excluding the profile avatar on the far right
+                    if (r.Left < editRect.Left + editRect.Width * 0.45 || r.Left > editRect.Right + 90) continue;
+
+                    // Skip the 'X' clear button
+                    if (name.Contains("Limpiar", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Clear", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Borrar", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Cerrar", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Close", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (name.Contains("Buscar", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Search", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Enviar", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Submit", StringComparison.OrdinalIgnoreCase) ||
+                        r.Left > rightmostX)
+                    {
+                        rightmostX = r.Left;
+                        rightmostSubmit = btn;
+                    }
+                }
+
+                if (rightmostSubmit != null && TryInvokeElement(rightmostSubmit))
+                    return true;
+            }
+
+            // 2) Fallback: click the first autocomplete suggestion row directly underneath the search Edit
+            string normQuery = NormalizeSearchToken(cleanQuery);
+            var cond = new OrCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            var items = root.FindAll(TreeScope.Descendants, cond);
+            if (items != null)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    string name;
+                    System.Windows.Rect r;
+                    try
+                    {
+                        name = (item.Current.Name ?? string.Empty).Trim();
+                        r = item.Current.BoundingRectangle;
+                    }
+                    catch { continue; }
+
+                    if (r.IsEmpty || r.Top < editRect.Bottom - 5 || r.Top > editRect.Bottom + 110) continue;
+                    if (r.Left < editRect.Left - 20 || r.Left > editRect.Right + 40) continue;
+                    if (!string.IsNullOrEmpty(normQuery) && NormalizeSearchToken(name).Contains(normQuery.Split(' ')[0], StringComparison.Ordinal))
+                    {
+                        if (TryInvokeElement(item))
+                            return true;
+                    }
+                }
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    public static async Task<bool> LaunchAmazonMusicAsync(string query, string? expectedTitle = null, string? expectedArtist = null, bool openWebFallback = false)
+    {
+        string clean = query.Trim();
+        IntPtr prevForeground = GetForegroundWindow();
+        try
+        {
+            if (openWebFallback)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = $"https://music.amazon.com/search/{Uri.EscapeDataString(clean)}",
+                    UseShellExecute = true
+                });
+                return true;
+            }
+
+            IntPtr hwnd = FindMainWindowHandle("Amazon Music");
+            bool launchedFresh = false;
+            bool wasForeground = (hwnd != IntPtr.Zero && prevForeground == hwnd);
+
+            if (hwnd == IntPtr.Zero)
+            {
+                launchedFresh = true;
+                hwnd = await LaunchProcessCloakedAsync("Amazon Music", () => LaunchNativeAmazonMusic(clean, openWebFallback: false), maxWaitMs: 9000);
+                if (hwnd != IntPtr.Zero)
+                    await Task.Delay(1500);
+            }
+
+            if (hwnd == IntPtr.Zero) return false;
+
+            using var stealth = new StealthWindowScope(hwnd, wasForeground, launchedFresh);
+
+            // Wait up to 9s on cold start (or 3s when already running) for Amazon's WebView Search Edit box to mount
+            int editWaitMs = launchedFresh ? 9000 : 3000;
+            var swEdit = Stopwatch.StartNew();
+            AutomationElement? root = null;
+            AutomationElement? searchEdit = null;
+
+            while (swEdit.ElapsedMilliseconds < editWaitMs)
+            {
+                try
+                {
+                    root = AutomationElement.FromHandle(hwnd);
+                    searchEdit = root?.FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+                    if (searchEdit != null)
+                        break;
+                }
+                catch { }
+                await Task.Delay(300);
+            }
+
+            if (root == null || searchEdit == null) return false;
+
+            if (searchEdit.TryGetCurrentPattern(ValuePattern.Pattern, out var vpObj) && vpObj is ValuePattern vp)
+            {
+                var winRect = root.Current.BoundingRectangle;
+                var editRect = searchEdit.Current.BoundingRectangle;
+
+                vp.SetValue(clean);
+                await Task.Delay(400);
+
+                // Submit search WITHOUT calling SetFocus() or bringing Amazon to front:
+                // 1) Click the '>' search button or dropdown suggestion via UIA
+                bool submitted = TrySubmitAmazonSearchViaUia(root, winRect, editRect, clean);
+                if (!submitted)
+                {
+                    // 2) Silent WM_KEYDOWN Enter fallback
+                    PostMessage(hwnd, WM_KEYDOWN, (IntPtr)VK_RETURN, IntPtr.Zero);
+                    PostMessage(hwnd, WM_KEYUP, (IntPtr)VK_RETURN, IntPtr.Zero);
+                }
+
+                await Task.Delay(950);
+                return await TryInvokePlayButtonInWindowAsync("Amazon Music", expectedTitle ?? clean, expectedArtist, maxWaitMs: 6500);
+            }
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static void LaunchNativeAmazonMusic(string query, bool openWebFallback = false)
@@ -1259,6 +2068,18 @@ public static class YtMusicApiBridge
                 {
                     FileName = $"https://music.amazon.com/search/{Uri.EscapeDataString(clean)}",
                     UseShellExecute = true
+                });
+                return;
+            }
+
+            string localExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Amazon Music", "Amazon Music.exe");
+            if (File.Exists(localExe))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = localExe,
+                    WindowStyle = ProcessWindowStyle.Minimized,
+                    UseShellExecute = false
                 });
                 return;
             }

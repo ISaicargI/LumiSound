@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -11,7 +11,7 @@
   <Identity
     Name="Saicarg.LumiSound"
     Publisher="CN=E830A0ED-3BAA-49BA-BE7B-18352C4AF4FC"
-    Version="1.1.2.0" />
+    Version="1.1.3.0" />
 
   <Properties>
     <DisplayName>LumiSound</DisplayName>
@@ -61,7 +61,7 @@
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\FluentFlyout.png"
-        Description="LumiSound is an all-in-one Windows 11 taskbar audio hub, per-app volume mixer, 1-click app output router, quick mic mute, and media flyout in an Obsidian + Cyan design with zero telemetry.">
+        Description="LumiSound is an all-in-one Windows 11 taskbar audio hub, per-app &amp; games volume mixer, 1-click app output router, quick mic mute, audio visualizer, and customizable accent themes with zero telemetry.">
         <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" ShortName="LumiSound" Square71x71Logo="Images\SmallTile.png" Square310x310Logo="Images\LargeTile.png">
           <uap:ShowNameOnTiles>
             <uap:ShowOn Tile="wide310x150Logo"/>

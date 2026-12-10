@@ -30,6 +30,16 @@
         <!-- Live Audio Devices -->
         <TextBlock Text="{DynamicResource LumiHubLiveDevicesTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
 
+        <ui:CardControl x:Name="LumiAccentColorCard" Tag="Indexable" Icon="{ui:SymbolIcon Color24}" Margin="0,0,0,4">
+            <ui:CardControl.Header>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{DynamicResource LumiAccentColorTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource LumiAccentColorDesc}" FontSize="12" Opacity="0.5" TextWrapping="WrapWithOverflow" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <WrapPanel x:Name="AccentColorSwatchesPanel" Orientation="Horizontal" VerticalAlignment="Center" MaxWidth="260" />
+        </ui:CardControl>
+
         <ui:CardControl x:Name="DefaultOutputDeviceCard" Tag="Indexable" Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
             <ui:CardControl.Header>
                 <StackPanel Orientation="Vertical">

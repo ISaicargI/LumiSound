@@ -1118,6 +1118,15 @@ public partial class TaskbarWidgetControl : UserControl
     {
         try
         {
+            var accentColor = FluentFlyoutWPF.Classes.LumiAccentPalette.CurrentColor;
+            var accentBrush = new SolidColorBrush(accentColor);
+            if (sender is ContextMenu cm)
+            {
+                cm.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, accentColor.R, accentColor.G, accentColor.B));
+            }
+            if (ContextMenuAudioHub.Icon is SymbolIcon hubIc) hubIc.Foreground = accentBrush;
+            if (ContextMenuAudioMixer.Icon is SymbolIcon mixIc) mixIc.Foreground = accentBrush;
+
             var mic = AudioMixerHelper.GetDefaultCaptureDevice();
             if (mic == null)
             {
@@ -1130,7 +1139,7 @@ public partial class TaskbarWidgetControl : UserControl
                 ContextMenuMicIcon.Symbol = mic.IsMuted ? Wpf.Ui.Controls.SymbolRegular.MicOff20 : Wpf.Ui.Controls.SymbolRegular.Mic20;
                 ContextMenuMicIcon.Foreground = mic.IsMuted
                     ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F87171"))
-                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22D3EE"));
+                    : accentBrush;
             }
         }
         catch { }

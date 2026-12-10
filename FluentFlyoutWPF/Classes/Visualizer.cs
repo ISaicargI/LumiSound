@@ -215,44 +215,104 @@ namespace FluentFlyoutWPF.Classes
              friendlyName.Contains("Wave Link", StringComparison.OrdinalIgnoreCase) ||
              friendlyName.Contains("Virtual Audio", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>
+        /// Computes an activity score for an audio render endpoint combining both master peak
+        /// and active unmuted per-session meters. This detects low-volume playback (e.g. 10-15%)
+        /// on secondary channels such as SteelSeries Sonar AUX/Chat/Game when the default channel is paused.
+        /// </summary>
+        private static float GetEndpointActivityScore(MMDevice? dev)
+        {
+            if (dev == null)
+                return 0f;
+
+            float score = 0f;
+            try
+            {
+                if (dev.AudioEndpointVolume.Mute)
+                    return 0f;
+            }
+            catch { }
+
+            try
+            {
+                score = dev.AudioMeterInformation.MasterPeakValue;
+            }
+            catch { }
+
+            try
+            {
+                var sessions = dev.AudioSessionManager?.Sessions;
+                if (sessions != null)
+                {
+                    for (int i = 0; i < sessions.Count; i++)
+                    {
+                        var s = sessions[i];
+                        if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive)
+                            continue;
+
+                        try
+                        {
+                            if (s.SimpleAudioVolume?.Mute == true || (s.SimpleAudioVolume?.Volume ?? 1f) <= 0.001f)
+                                continue;
+                        }
+                        catch { }
+
+                        float sp = 0f;
+                        try { sp = s.AudioMeterInformation.MasterPeakValue; } catch { }
+
+                        // Active unmuted session with any meter signal (even at low volume) gets a clear floor above silence
+                        if (sp > 0.0002f)
+                            score = Math.Max(score, Math.Max(sp, 0.003f));
+                    }
+                }
+            }
+            catch { }
+
+            return score;
+        }
+
         private MMDevice? GetBestActiveRenderDevice()
         {
-            var defaultDevice = string.IsNullOrWhiteSpace(_deviceId)
+            var preferredDevice = string.IsNullOrWhiteSpace(_deviceId)
                 ? AudioDeviceMonitor.Instance.GetDefaultRenderDevice()
                 : AudioDeviceMonitor.Instance.GetDeviceById(_deviceId) ?? AudioDeviceMonitor.Instance.GetDefaultRenderDevice();
 
             try
             {
-                bool defaultIsVirtual = IsVirtualAudioDevice(defaultDevice?.FriendlyName);
-                if (defaultDevice != null && !defaultIsVirtual && defaultDevice.AudioMeterInformation.MasterPeakValue > 0.003f)
-                    return defaultDevice;
+                float preferredScore = GetEndpointActivityScore(preferredDevice);
+                bool preferredIsVirtual = IsVirtualAudioDevice(preferredDevice?.FriendlyName);
+
+                // If our explicitly tracked / default device is currently playing audio, keep it
+                // unless it's virtual and a physical master output is also actively playing.
+                if (preferredDevice != null && !preferredIsVirtual && preferredScore > 0.0005f)
+                    return preferredDevice;
 
                 using var enumerator = new MMDeviceEnumerator();
                 MMDevice? bestPhysical = null;
-                float bestPhysicalPeak = 0.003f;
+                float bestPhysicalScore = 0.0005f;
                 MMDevice? bestAny = null;
-                float bestAnyPeak = 0.003f;
+                float bestAnyScore = 0.0005f;
 
                 foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
                 {
                     try
                     {
-                        float peak = dev.AudioMeterInformation.MasterPeakValue;
+                        float score = GetEndpointActivityScore(dev);
                         bool isVirtual = IsVirtualAudioDevice(dev.FriendlyName);
                         bool used = false;
 
-                        if (!isVirtual && peak > bestPhysicalPeak)
+                        if (!isVirtual && score > bestPhysicalScore)
                         {
                             bestPhysical?.Dispose();
                             bestPhysical = dev;
-                            bestPhysicalPeak = peak;
+                            bestPhysicalScore = score;
                             used = true;
                         }
-                        else if (peak > bestAnyPeak)
+                        else if (score > bestAnyScore)
                         {
                             bestAny?.Dispose();
                             bestAny = dev;
-                            bestAnyPeak = peak;
+                            bestAnyScore = score;
                             used = true;
                         }
 
@@ -269,20 +329,20 @@ namespace FluentFlyoutWPF.Classes
                 {
                     bestAny?.Dispose();
                     Logger.Info($"Visualizer bound to physical master output: {bestPhysical.FriendlyName}");
-                    defaultDevice?.Dispose();
+                    preferredDevice?.Dispose();
                     return bestPhysical;
                 }
 
-                if (defaultDevice != null && defaultDevice.AudioMeterInformation.MasterPeakValue > 0.003f)
+                if (preferredDevice != null && preferredScore > 0.0005f)
                 {
                     bestAny?.Dispose();
-                    return defaultDevice;
+                    return preferredDevice;
                 }
 
                 if (bestAny != null)
                 {
                     Logger.Info($"Visualizer auto-switched to active audio device: {bestAny.FriendlyName}");
-                    defaultDevice?.Dispose();
+                    preferredDevice?.Dispose();
                     return bestAny;
                 }
             }
@@ -291,7 +351,7 @@ namespace FluentFlyoutWPF.Classes
                 Logger.Warn(ex, "Failed to scan active audio endpoints; falling back to default device.");
             }
 
-            return defaultDevice;
+            return preferredDevice;
         }
 
         public void Start()
@@ -418,60 +478,55 @@ namespace FluentFlyoutWPF.Classes
             {
                 string currentId = _renderDevice?.ID ?? string.Empty;
                 bool currentIsVirtual = IsVirtualAudioDevice(_renderDevice?.FriendlyName);
-                float currentPeak = 0f;
-                try
-                {
-                    if (_renderDevice != null)
-                        currentPeak = _renderDevice.AudioMeterInformation.MasterPeakValue;
-                }
-                catch { }
+                float currentScore = GetEndpointActivityScore(_renderDevice);
 
-                if (currentPeak > 0.002f)
+                if (currentScore > 0.0005f)
                 {
                     _lastAudibleSignalUtc = DateTime.UtcNow;
                     Interlocked.Exchange(ref _lastGlobalAudibleTicks, DateTime.UtcNow.Ticks);
                 }
 
                 // Self-heal if WASAPI stopped delivering callbacks while audio is actually active
-                bool callbacksStalled = (DateTime.UtcNow - _lastDataAvailableUtc).TotalSeconds > 2.5;
-                if (callbacksStalled && currentPeak > 0.003f)
+                bool callbacksStalled = (DateTime.UtcNow - _lastDataAvailableUtc).TotalSeconds > 2.0;
+                if (callbacksStalled && currentScore > 0.0005f)
                 {
                     RequestRestart("callbacks stalled during active playback");
                     return;
                 }
 
-                // Avoid aggressive switching unless stuck on a virtual sub-channel, callbacks stalled, or silent >= 1.2s
-                if (!currentIsVirtual && !callbacksStalled && (DateTime.UtcNow - _lastAudibleSignalUtc).TotalSeconds < 1.2)
+                // Keep current endpoint while it is actively playing (unless we're on a virtual sub-channel and want to check physical master)
+                bool currentSilent = currentScore <= 0.0005f && (DateTime.UtcNow - _lastAudibleSignalUtc).TotalSeconds >= 0.9;
+                if (!currentIsVirtual && !callbacksStalled && !currentSilent)
                     return;
 
                 using var enumerator = new MMDeviceEnumerator();
                 string? activePhysicalId = null;
                 string? activePhysicalName = null;
-                float bestPhysicalPeak = 0.003f;
+                float bestPhysicalScore = 0.0005f;
 
                 string? activeAnyId = null;
                 string? activeAnyName = null;
-                float bestAnyPeak = Math.Max(0.004f, currentPeak * 2.5f);
+                float bestAnyScore = currentSilent ? 0.0005f : Math.Max(0.002f, currentScore * 2.5f);
 
                 foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
                 {
                     try
                     {
-                        float peak = dev.AudioMeterInformation.MasterPeakValue;
-                        if (peak > 0.002f)
+                        float score = GetEndpointActivityScore(dev);
+                        if (score > 0.0005f)
                             Interlocked.Exchange(ref _lastGlobalAudibleTicks, DateTime.UtcNow.Ticks);
 
                         if (dev.ID != currentId)
                         {
-                            if (!IsVirtualAudioDevice(dev.FriendlyName) && peak > bestPhysicalPeak)
+                            if (!IsVirtualAudioDevice(dev.FriendlyName) && score > bestPhysicalScore)
                             {
-                                bestPhysicalPeak = peak;
+                                bestPhysicalScore = score;
                                 activePhysicalId = dev.ID;
                                 activePhysicalName = dev.FriendlyName;
                             }
-                            else if (peak > bestAnyPeak)
+                            else if (score > bestAnyScore)
                             {
-                                bestAnyPeak = peak;
+                                bestAnyScore = score;
                                 activeAnyId = dev.ID;
                                 activeAnyName = dev.FriendlyName;
                             }
@@ -484,14 +539,14 @@ namespace FluentFlyoutWPF.Classes
                     }
                 }
 
-                string? targetId = activePhysicalId ?? activeAnyId;
+                string? targetId = activePhysicalId ?? (currentSilent || callbacksStalled ? activeAnyId : null);
                 string? targetName = activePhysicalId != null ? activePhysicalName : activeAnyName;
                 if (!string.IsNullOrEmpty(targetId))
                 {
                     _deviceId = targetId;
                     RequestRestart($"auto-switch to active channel: {targetName}");
                 }
-                else if (callbacksStalled && bestAnyPeak > 0.003f)
+                else if (callbacksStalled && bestAnyScore > 0.0005f)
                 {
                     RequestRestart("callbacks stalled with active audio endpoint");
                 }
@@ -710,14 +765,20 @@ namespace FluentFlyoutWPF.Classes
 
         private unsafe void DrawBars(int stride, Span<byte> buffer)
         {
-            // Resolve brush once 
-            SolidColorBrush brush = BitmapHelper.SavedDominantColors.Count > 0
-                ? BitmapHelper.SavedDominantColors.Last()
-                : (SolidColorBrush)Application.Current.TryFindResource("MicaWPF.Brushes.SystemAccentColorTertiary");
+            // Resolve bar color: Album Art dominant color if enabled, otherwise Lumi Accent Color preset
+            Color barColor;
+            if (SettingsManager.Current.UseAlbumArtAsAccentColor && BitmapHelper.SavedDominantColors.Count > 0)
+            {
+                barColor = BitmapHelper.SavedDominantColors.Last().Color;
+            }
+            else
+            {
+                barColor = LumiAccentPalette.CurrentColor;
+            }
 
-            byte b = brush.Color.B;
-            byte g = brush.Color.G;
-            byte r = brush.Color.R;
+            byte b = barColor.B;
+            byte g = barColor.G;
+            byte r = barColor.R;
 
             bool centeredBars = SettingsManager.Current.TaskbarVisualizerCenteredBars;
             int barBaseline = SettingsManager.Current.TaskbarVisualizerBaseline ? Supersample * 2 : 0;

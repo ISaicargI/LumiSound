@@ -32,17 +32,36 @@ public partial class TaskbarWindow : Window
     private readonly int _nativeWidgetsPadding = 216;
     private readonly double _scale = 0.9;
 
+    private sealed class XamlElementRectCache
+    {
+        public AutomationElement? Element;
+        public Rect LastRect = Rect.Empty;
+        public bool HasRect;
+        public DateTime LastQueryUtc = DateTime.MinValue;
+        public DateTime NotFoundUntilUtc = DateTime.MinValue;
+        public bool QueryInFlight;
+
+        public void Reset()
+        {
+            Element = null;
+            LastRect = Rect.Empty;
+            HasRect = false;
+            LastQueryUtc = DateTime.MinValue;
+            NotFoundUntilUtc = DateTime.MinValue;
+            QueryInFlight = false;
+        }
+    }
+
     private IntPtr _trayHandle;
-    private AutomationElement? _widgetElement;
-    private AutomationElement? _trayElement;
-    private AutomationElement? _taskbarFrameElement;
+    private readonly XamlElementRectCache _widgetCache = new();
+    private readonly XamlElementRectCache _trayCache = new();
+    private readonly XamlElementRectCache _taskbarFrameCache = new();
     // reference to main window for flyout functions
     private MainWindow? _mainWindow;
     private int _lastSelectedMonitor = -1;
     private IntPtr _lastTaskbarHandle;
     private bool _positionUpdateInProgress;
     private bool _isClosing;
-    private readonly Dictionary<string, Task> _pendingAutomationTasks = [];
 
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
@@ -63,6 +82,8 @@ public partial class TaskbarWindow : Window
         // Set DataContext for bindings
         DataContext = SettingsManager.Current;
         _mainWindow = Application.Current.MainWindow as MainWindow;
+        ApplyAccentColor();
+        LumiAccentPalette.AccentChanged += OnAccentChanged;
 
         // 500ms leave delay + 200ms fade to 0.25 (exact match to Windhawk taskbar-tray-show-on-hover)
         _hoverLeaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -392,10 +413,9 @@ on_error:
 
         _lastTaskbarHandle = taskbarHandle;
         _trayHandle = IntPtr.Zero;
-        _widgetElement = null;
-        _trayElement = null;
-        _taskbarFrameElement = null;
-        _pendingAutomationTasks.Clear();
+        _widgetCache.Reset();
+        _trayCache.Reset();
+        _taskbarFrameCache.Reset();
     }
 
     private void CalculateAndSetPosition(IntPtr taskbarHandle, IntPtr taskbarWindowHandle, bool isMainTaskbarSelected)
@@ -415,34 +435,36 @@ on_error:
             if (dpiScale <= 0)
                 return;
 
-            // Get Taskbar dimensions
-            RECT taskbarRect;
+            // Get full Shell_TrayWnd dimensions first
+            GetWindowRect(taskbarHandle, out RECT fullTaskbarRect);
+            RECT taskbarRect = fullTaskbarRect;
+            int fullWidth = fullTaskbarRect.Right - fullTaskbarRect.Left;
+            int fullHeight = fullTaskbarRect.Bottom - fullTaskbarRect.Top;
 
             if (!SettingsManager.Current.LegacyTaskbarWidthEnabled)
             {
-                // first, try to find the Taskbar.TaskbarFrame element in the XAML
-                // this should give us the actual bounds of the taskbar, excluding invisible margins on some Windows configurations
+                // Try TaskbarFrame for stock Windows 11 invisible margin stripping,
+                // BUT reject it when a taskbar mod (e.g. Windhawk DockLike / floating dock)
+                // shrinks TaskbarFrame to only wrap the centered app icons (< 85% of full taskbar).
                 (bool success, Rect result) = GetTaskbarFrameRect(taskbarHandle);
-                if (success)
+                if (success && result.Width > 0 && result.Height > 0)
                 {
-                    taskbarRect = new RECT
+                    bool fullIsVertical = fullHeight > fullWidth;
+                    double framePrimary = fullIsVertical ? result.Height : result.Width;
+                    double fullPrimary = fullIsVertical ? fullHeight : fullWidth;
+                    bool coversFullTaskbar = fullPrimary > 0 && framePrimary >= fullPrimary * 0.85;
+
+                    if (coversFullTaskbar)
                     {
-                        Left = (int)result.Left,
-                        Top = (int)result.Top,
-                        Right = (int)result.Right,
-                        Bottom = (int)result.Bottom
-                    };
+                        taskbarRect = new RECT
+                        {
+                            Left = (int)result.Left,
+                            Top = (int)result.Top,
+                            Right = (int)result.Right,
+                            Bottom = (int)result.Bottom
+                        };
+                    }
                 }
-                else
-                {
-                    // fallback to GetWindowRect if we fail to get the frame bounds for some reason
-                    GetWindowRect(taskbarHandle, out taskbarRect);
-                }
-            }
-            else
-            {
-                // legacy method - GetWindowRect on the entire taskbar, which includes invisible margins on some Windows configurations
-                GetWindowRect(taskbarHandle, out taskbarRect);
             }
 
             int taskbarHeight = taskbarRect.Bottom - taskbarRect.Top;
@@ -603,14 +625,14 @@ on_error:
                     if (SettingsManager.Current.TaskbarVisualizerPosition == 0)
                         primaryPos += (int)(TaskbarVisualizer.Width * dpiScale) / 2 + 4;
                     else
-                        primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) / 2 - 4;
+                        primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) / 2 + 4;
                 break;
 
             case 2: // near end (right for horizontal, bottom for vertical)
                 try
                 {
                     if (SettingsManager.Current.TaskbarVisualizerEnabled && SettingsManager.Current.TaskbarVisualizerPosition == 1)
-                        primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) - 4;
+                        primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) + 4;
 
                     // Horizontal only: try to position next to native Widgets button on the end side
                     if (!isVertical && SettingsManager.Current.TaskbarWidgetPadding)
@@ -675,18 +697,37 @@ on_error:
                                 ? trayWndRect.Top - taskbarRect.Top
                                 : trayWndRect.Left - taskbarRect.Left;
 
-                            // For vertical: validate the tray is in the lower half of the taskbar
-                            if (!isVertical || trayOffset > taskbarHeight / 2)
+                            bool validTrayOffset = isVertical
+                                ? trayOffset > taskbarHeight / 2.0 && trayOffset <= taskbarHeight
+                                : trayOffset > taskbarWidth / 2.0 && trayOffset <= taskbarWidth;
+
+                            if (validTrayOffset)
                             {
-                                primaryPos += (int)trayOffset - physicalWidth - (isVertical ? 2 : 6); // trayOffset isn't 100% accurate, so we subtract a few pixels
+                                primaryPos += (int)trayOffset - physicalWidth - (isVertical ? 2 : 10);
                                 break;
                             }
                         }
-                        else if (!isVertical)
+
+                        // Fallback to UIA SystemTrayIcon if TrayNotifyWnd bounds were invalid (e.g. Windhawk floating tray)
+                        (bool fallbackTrayFound, Rect fallbackTrayRect) = GetSystemTrayRect(taskbarHandle);
+                        if (fallbackTrayFound)
                         {
-                            // TrayNotifyWnd not found on horizontal: fallback to right alignment,
-                            // since we are aligning to the right side and know the size of the taskbar.
-                            primaryPos += taskbarWidth - physicalWidth - 20;
+                            double trayOffset = isVertical
+                                ? fallbackTrayRect.Top - taskbarRect.Top
+                                : fallbackTrayRect.Left - taskbarRect.Left;
+                            bool validFallback = isVertical
+                                ? trayOffset > taskbarHeight / 2.0 && trayOffset <= taskbarHeight
+                                : trayOffset > taskbarWidth / 2.0 && trayOffset <= taskbarWidth;
+                            if (validFallback)
+                            {
+                                primaryPos += (int)trayOffset - physicalWidth - (isVertical ? 2 : 10);
+                                break;
+                            }
+                        }
+
+                        if (!isVertical)
+                        {
+                            primaryPos += taskbarWidth - physicalWidth - (int)(20 * dpiScale);
                             break;
                         }
                     }
@@ -877,122 +918,122 @@ on_error:
         Widget.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying);
     }
 
-    private (bool, Rect) GetTaskbarXamlElementRect(IntPtr taskbarHandle, ref AutomationElement? elementCache, string elementName)
+    private (bool, Rect) GetTaskbarXamlElementRect(IntPtr taskbarHandle, XamlElementRectCache cache, string elementName)
     {
         if (taskbarHandle == IntPtr.Zero)
             return (false, Rect.Empty);
 
-        try
-        {
-            // reset if monitor changed
-            if (_lastSelectedMonitor != SettingsManager.Current.TaskbarWidgetSelectedMonitor)
-                elementCache = null;
+        // Reset cache if monitor changed
+        if (_lastSelectedMonitor != SettingsManager.Current.TaskbarWidgetSelectedMonitor)
+            cache.Reset();
 
-            // find widget in XAML
-            if (elementCache == null)
+        // Never block the WPF UI thread on cross-process UI Automation calls (causes freezes / deadlocks with explorer.exe).
+        // Return the last known rect immediately and refresh asynchronously in the background when due.
+        var now = DateTime.UtcNow;
+        bool refreshDue = !cache.QueryInFlight
+            && now >= cache.NotFoundUntilUtc
+            && (now - cache.LastQueryUtc).TotalSeconds >= (cache.HasRect ? 3.0 : 1.0);
+
+        if (refreshDue)
+        {
+            cache.QueryInFlight = true;
+            cache.LastQueryUtc = now;
+
+            _ = Task.Run(() =>
             {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
-                    return (false, Rect.Empty);
-
-                AutomationElement? found = null;
-                var findTask = Task.Run(() =>
+                try
                 {
-                    var root = AutomationElement.FromHandle(taskbarHandle);
-                    found = root.FindFirst(TreeScope.Descendants,
-                        new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
-                });
-                _pendingAutomationTasks[elementName] = findTask;
+                    var el = cache.Element;
+                    if (el == null)
+                    {
+                        var root = AutomationElement.FromHandle(taskbarHandle);
+                        el = root?.FindFirst(TreeScope.Descendants,
+                            new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
+                        cache.Element = el;
+                    }
 
-                if (!findTask.Wait(1000))
-                {
-                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
-                    return (false, Rect.Empty);
+                    if (el == null)
+                    {
+                        bool hadRect = cache.HasRect;
+                        cache.HasRect = false;
+                        cache.LastRect = Rect.Empty;
+                        cache.NotFoundUntilUtc = DateTime.UtcNow.AddSeconds(20);
+                        if (hadRect && !_isClosing)
+                            Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
+                        return;
+                    }
+
+                    Rect rect = el.Current.BoundingRectangle;
+                    if (rect == Rect.Empty || double.IsInfinity(rect.Width) || double.IsNaN(rect.Width))
+                    {
+                        cache.Element = null;
+                        cache.HasRect = false;
+                        cache.LastRect = Rect.Empty;
+                        cache.NotFoundUntilUtc = DateTime.UtcNow.AddSeconds(15);
+                        return;
+                    }
+
+                    bool changed = !cache.HasRect || !RectAlmostEqual(cache.LastRect, rect);
+                    cache.LastRect = rect;
+                    cache.HasRect = true;
+
+                    if (changed && !_isClosing)
+                        Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
                 }
-
-                // Propagate any exception from the background thread
-                findTask.GetAwaiter().GetResult();
-                elementCache = found;
-            }
-
-            if (elementCache == null) // widget most likely disabled
-                return (false, Rect.Empty);
-
-            try
-            {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
+                catch (ElementNotAvailableException)
                 {
-                    elementCache = null;
-                    return (false, Rect.Empty);
+                    cache.Element = null;
+                    cache.HasRect = false;
+                    cache.LastRect = Rect.Empty;
+                    cache.NotFoundUntilUtc = DateTime.UtcNow.AddSeconds(15);
                 }
-
-                var cachedElement = elementCache;
-                var boundsTask = Task.Run(() => cachedElement.Current.BoundingRectangle);
-                _pendingAutomationTasks[elementName] = boundsTask;
-
-                if (!boundsTask.Wait(500))
+                catch (COMException)
                 {
-                    Logger.Warn("Timeout getting bounds for taskbar XAML element: " + elementName);
-                    elementCache = null;
-                    return (false, Rect.Empty);
+                    cache.Element = null;
+                    cache.HasRect = false;
+                    cache.LastRect = Rect.Empty;
+                    cache.NotFoundUntilUtc = DateTime.UtcNow.AddSeconds(15);
                 }
-
-                Rect elementRect = boundsTask.GetAwaiter().GetResult();
-
-                if (elementRect == Rect.Empty) // widget shown before but most likely disabled now
+                catch (Exception ex)
                 {
-                    elementCache = null; // reset cache
-                    return (false, Rect.Empty);
+                    Logger.Debug(ex, "Async UIA query failed for taskbar element: " + elementName);
+                    cache.Element = null;
+                    cache.NotFoundUntilUtc = DateTime.UtcNow.AddSeconds(20);
                 }
+                finally
+                {
+                    cache.QueryInFlight = false;
+                }
+            });
+        }
 
-                return (true, elementRect);
-            }
-            catch (ElementNotAvailableException)
-            {
-                // element became stale, reset cache
-                Logger.Warn("Taskbar XAML element became stale, resetting cache: " + elementName);
-                elementCache = null;
-                return (false, Rect.Empty);
-            }
-        }
-        catch (COMException ex)
-        {
-            Logger.Warn(ex, "COM error retrieving taskbar XAML element Rect: " + elementName);
-            elementCache = null; // reset cache on error
-            return (false, Rect.Empty);
-        }
-        catch (ElementNotAvailableException)
-        {
-            Logger.Warn("Taskbar XAML element not available, resetting cache: " + elementName);
-            elementCache = null;
-            return (false, Rect.Empty);
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Error retrieving taskbar XAML element Rect: " + elementName);
-            elementCache = null; // reset cache on error
-            return (false, Rect.Empty);
-        }
+        return (cache.HasRect, cache.LastRect);
+    }
+
+    private static bool RectAlmostEqual(Rect a, Rect b)
+    {
+        return Math.Abs(a.Left - b.Left) < 2.0
+            && Math.Abs(a.Top - b.Top) < 2.0
+            && Math.Abs(a.Width - b.Width) < 2.0
+            && Math.Abs(a.Height - b.Height) < 2.0;
     }
 
     /// <summary>
     /// Attempts to locate the Windows taskbar widgets button and retrieves its bounding rectangle.
     /// </summary>
-    /// <returns>A tuple where the first value indicates whether the widgets button was found (<see langword="true"/> if found;
-    /// otherwise, <see langword="false"/>), and the second value is the bounding rectangle of the button if found, or
-    /// <see cref="Rect.Empty"/> if not found.</returns>
     private (bool, Rect) GetTaskbarWidgetRect(IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRect(taskbarHandle, ref _widgetElement, "WidgetsButton");
+        return GetTaskbarXamlElementRect(taskbarHandle, _widgetCache, "WidgetsButton");
     }
 
     private (bool, Rect) GetSystemTrayRect(IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRect(taskbarHandle, ref _trayElement, "SystemTrayIcon");
+        return GetTaskbarXamlElementRect(taskbarHandle, _trayCache, "SystemTrayIcon");
     }
 
     private (bool, Rect) GetTaskbarFrameRect(IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRect(taskbarHandle, ref _taskbarFrameElement, "TaskbarFrame");
+        return GetTaskbarXamlElementRect(taskbarHandle, _taskbarFrameCache, "TaskbarFrame");
     }
 
     public void ToggleSourcesHub(bool openMixerTab = false)
@@ -1091,19 +1132,30 @@ on_error:
         _hoverLeaveTimer.Start();
     }
 
+    private void OnAccentChanged(LumiAccentPalette.AccentPreset preset)
+    {
+        if (_isClosing) return;
+        Dispatcher.BeginInvoke(ApplyAccentColor);
+    }
+
+    private void ApplyAccentColor()
+    {
+        UnifiedProgressFill.Background = new SolidColorBrush(LumiAccentPalette.CurrentColor);
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _isClosing = true;
+        LumiAccentPalette.AccentChanged -= OnAccentChanged;
         _timer.Stop();
         _hoverLeaveTimer.Stop();
         _unifiedProgressTimer.Stop();
         _autoHideTimer?.Stop();
         _autoHideTimer = null;
         Widget.StopPlaybackProgress();
-        _widgetElement = null;
-        _trayElement = null;
-        _taskbarFrameElement = null;
-        _pendingAutomationTasks.Clear();
+        _widgetCache.Reset();
+        _trayCache.Reset();
+        _taskbarFrameCache.Reset();
         base.OnClosed(e);
     }
 }

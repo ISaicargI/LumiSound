@@ -796,6 +796,18 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool LumiMascotEnabled { get; set; }
 
+    [ObservableProperty]
+    public partial string LumiAccentColorId { get; set; }
+
+    [ObservableProperty]
+    public partial bool LumiHideExtraAudioApps { get; set; }
+
+    [ObservableProperty]
+    public partial List<string> LumiHiddenAudioApps { get; set; }
+
+    [ObservableProperty]
+    public partial string LumiSelectedSearchApp { get; set; }
+
     [XmlIgnore]
     private bool _initializing = true;
 
@@ -905,6 +917,10 @@ public partial class UserSettings : ObservableObject
         LumiSearchAndQueueEnabled = true;
         LumiSonarIntegrationEnabled = true;
         LumiMascotEnabled = true;
+        LumiAccentColorId = "Cyan";
+        LumiHideExtraAudioApps = false;
+        LumiHiddenAudioApps = [];
+        LumiSelectedSearchApp = "YTM";
 
         PropertyChanged += OnPropertyChangedSaveSettings;
     }
@@ -1218,6 +1234,13 @@ public partial class UserSettings : ObservableObject
         FluentFlyoutWPF.Windows.SourcesHubWindow.RefreshIfOpen();
     }
 
+    partial void OnLumiAccentColorIdChanged(string oldValue, string newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        FluentFlyoutWPF.Classes.LumiAccentPalette.SetGlobalAccent(newValue);
+        FluentFlyoutWPF.Windows.SourcesHubWindow.ReopenIfOpen();
+    }
+
     public void ResetToDefaults()
     {
         _initializing = true;
@@ -1250,6 +1273,10 @@ public partial class UserSettings : ObservableObject
             LumiSearchAndQueueEnabled = true;
             LumiSonarIntegrationEnabled = true;
             LumiMascotEnabled = true;
+            LumiAccentColorId = "Cyan";
+            LumiHideExtraAudioApps = false;
+            LumiHiddenAudioApps = [];
+            LumiSelectedSearchApp = "YTM";
             AmongUsColorId = "Cyan";
             AmongUsHeadphonesEnabled = false;
 

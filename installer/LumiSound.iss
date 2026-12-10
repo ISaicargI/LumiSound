@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.2"
+  #define MyAppVersion "1.1.3"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\LumiSound"
@@ -41,9 +41,15 @@ ChangesAssociations=yes
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+spanish.AutoStartTask=Abrir LumiSound al iniciar el equipo
+spanish.StartupGroup=Opciones de inicio:
+english.AutoStartTask=Open LumiSound when Windows starts
+english.StartupGroup=Startup options:
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Iniciar LumiSound automáticamente con Windows"; GroupDescription: "Opciones de inicio:"
+Name: "autostart"; Description: "{cm:AutoStartTask}"; GroupDescription: "{cm:StartupGroup}"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
