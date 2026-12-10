@@ -24,6 +24,7 @@ public partial class SettingsWindow : FluentWindow
     private ScrollViewer? _contentScrollViewer;
     private List<SearchItem> _allSearchItems = [];
     private string? _pendingHighlightElementId = null;
+    private System.ComponentModel.PropertyChangedEventHandler? _settingsPropertyChangedHandler;
     static readonly Regex SplitCamelCaseRegex = new(@"(?<=[a-z0-9])(?=[A-Z])", RegexOptions.Compiled);
 
     public SettingsWindow()
@@ -70,7 +71,16 @@ public partial class SettingsWindow : FluentWindow
             WindowState = WindowState.Maximized;
         }
 
-        Closed += (s, e) => instance = null;
+        Closed += (s, e) =>
+        {
+            if (_settingsPropertyChangedHandler != null)
+            {
+                SettingsManager.Current.PropertyChanged -= _settingsPropertyChangedHandler;
+                _settingsPropertyChangedHandler = null;
+            }
+            instance = null;
+        };
+        StateChanged += (s, e) => EnsureNavigationPaneLayout();
         DataContext = SettingsManager.Current;
 
         RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, true);
@@ -206,24 +216,19 @@ public partial class SettingsWindow : FluentWindow
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    private async void SettingsWindow_Loaded(object sender, RoutedEventArgs e)
+    private void SettingsWindow_Loaded(object sender, RoutedEventArgs e)
     {
         RootNavigation.IsPaneOpen = true;
 
         _currentPageType = typeof(HomePage);
         RootNavigation.Navigate(_currentPageType);
-
-        // workaround for WPF-UI NavigationView theme change bug:
-        // force pane initialization by toggling it once to prevent width corruption on theme changes
-        await Task.Delay(100);
-        RootNavigation.IsPaneOpen = false;
-        await Task.Delay(10);
-        RootNavigation.IsPaneOpen = true;
+        EnsureNavigationPaneLayout();
 
         RootNavigation.Navigated += (s, args) =>
         {
             _currentPageType = args.Page?.GetType();
             ResetScrollPosition();
+            EnsureNavigationPaneLayout();
             if (!string.IsNullOrEmpty(_pendingHighlightElementId))
             {
                 var elementId = _pendingHighlightElementId;
@@ -233,22 +238,16 @@ public partial class SettingsWindow : FluentWindow
             }
         };
 
-        SettingsManager.Current.PropertyChanged += async (s, args) =>
+        _settingsPropertyChangedHandler = async (s, args) =>
         {
             if (args.PropertyName == nameof(SettingsManager.Current.AppTheme))
             {
-                var wasPaneOpen = RootNavigation.IsPaneOpen;
-
-                // force fix pane state after theme change
                 await Dispatcher.InvokeAsync(async () =>
                 {
-                    await Task.Delay(100);
-                    RootNavigation.IsPaneOpen = !wasPaneOpen;
-                    await Task.Delay(10);
-                    RootNavigation.IsPaneOpen = wasPaneOpen;
-
-                    await Task.Delay(300);
-                    RootNavigation.Navigate(typeof(HomePage));
+                    await Task.Delay(150);
+                    EnsureNavigationPaneLayout();
+                    if (_currentPageType != null)
+                        RootNavigation.Navigate(_currentPageType);
 
                     BuildSearchItems();
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
@@ -263,6 +262,7 @@ public partial class SettingsWindow : FluentWindow
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
             }
         };
+        SettingsManager.Current.PropertyChanged += _settingsPropertyChangedHandler;
 
         BuildSearchItems();
 
@@ -293,6 +293,34 @@ public partial class SettingsWindow : FluentWindow
         }
 
         SettingsManager.SaveSettings();
+    }
+
+    private void EnsureNavigationPaneLayout()
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                // Guard against WPF-UI NavigationView Left-mode column width corruption
+                // where the pane column turns into Star (*) and centers the sidebar in half the window.
+                var rootGrid = FindVisualChild<Grid>(RootNavigation);
+                if (rootGrid != null && rootGrid.ColumnDefinitions.Count >= 2)
+                {
+                    if (rootGrid.ColumnDefinitions[0].Width.IsStar)
+                    {
+                        rootGrid.ColumnDefinitions[0].Width = GridLength.Auto;
+                    }
+                    if (!rootGrid.ColumnDefinitions[1].Width.IsStar)
+                    {
+                        rootGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex, "EnsureNavigationPaneLayout skipped");
+            }
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void ResetScrollPosition()

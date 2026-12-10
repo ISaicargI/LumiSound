@@ -10,6 +10,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Windows.Automation;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,7 +36,7 @@ public static class YtMusicApiBridge
         return c;
     }
 
-    public record SearchSongItem(string VideoId, string Title, string Subtitle, string? ThumbnailUrl, string Kind);
+    public record SearchSongItem(string VideoId, string Title, string Subtitle, string? ThumbnailUrl, string Kind, string? ExternalUrl = null);
     public record QueueTrackItem(int Index, string VideoId, string Title, string Artist, string Duration, string? ThumbnailUrl, bool Selected);
 
     public static bool IsYtMusicSession(string? sessionId)
@@ -400,14 +401,17 @@ public static class YtMusicApiBridge
         return false;
     }
 
+    // Official YouTube Music InnerTube filter parameter for "Songs" (Canciones) only — excludes Music Videos
+    private const string YtmSongsOnlyParams = "EgWKAQIIAWoMEAMQBBAJEAoQBRAV";
+
     private static async Task<List<SearchSongItem>> SearchSongsPublicInnertubeAsync(string query)
     {
         var results = new List<SearchSongItem>();
         try
         {
-            var payload = new
+            var payload = new Dictionary<string, object>
             {
-                context = new
+                ["context"] = new
                 {
                     client = new
                     {
@@ -417,7 +421,8 @@ public static class YtMusicApiBridge
                         gl = "MX"
                     }
                 },
-                query = query.Trim()
+                ["query"] = query.Trim(),
+                ["params"] = YtmSongsOnlyParams
             };
             string json = JsonSerializer.Serialize(payload);
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -434,18 +439,28 @@ public static class YtMusicApiBridge
         return results.Take(8).ToList();
     }
 
-    // --- Structured JSON YouTube Music Search (Extracts Songs, Videos, Covers & Artist Matches + Album Thumbnails!) ---
+    // --- Structured JSON YouTube Music Search (Songs-only, matching normal YTM Songs list) ---
     public static async Task<List<SearchSongItem>> SearchSongsAsync(string query, Action<string>? onStatus = null)
     {
         var results = new List<SearchSongItem>();
         if (string.IsNullOrWhiteSpace(query)) return results;
 
+        // Prefer Songs-only InnerTube search first so results match YouTube Music's normal Songs list (zero Videos)
+        results = await SearchSongsPublicInnertubeAsync(query);
+        if (results.Count > 0)
+            return results.Take(8).ToList();
+
         if (await IsYtMusicApiAliveAsync())
         {
             try
             {
-                string payload = JsonSerializer.Serialize(new { query = query.Trim() });
-                using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                var payload = new Dictionary<string, object>
+                {
+                    ["query"] = query.Trim(),
+                    ["params"] = YtmSongsOnlyParams
+                };
+                string json = JsonSerializer.Serialize(payload);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
                 using var resp = await _http.PostAsync("/api/v1/search", content);
                 if (resp.IsSuccessStatusCode)
                 {
@@ -458,10 +473,7 @@ public static class YtMusicApiBridge
             catch { }
         }
 
-        if (results.Count > 0)
-            return results.Take(8).ToList();
-
-        return await SearchSongsPublicInnertubeAsync(query);
+        return results.Take(8).ToList();
     }
 
     private static void ExtractSearchItemsRecursive(JsonElement node, List<SearchSongItem> results, HashSet<string> seen)
@@ -552,11 +564,14 @@ public static class YtMusicApiBridge
         }
 
         if (string.IsNullOrWhiteSpace(title)) return;
-        string kind = subtitle.Contains("Vídeo", StringComparison.OrdinalIgnoreCase) || subtitle.Contains("Video", StringComparison.OrdinalIgnoreCase)
-            ? "Video"
-            : "Canción";
+        // Strictly filter out Music Videos / Podcasts so only Songs appear
+        if (subtitle.Contains("Vídeo", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("Video", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("visualizaciones", StringComparison.OrdinalIgnoreCase) ||
+            subtitle.Contains("views", StringComparison.OrdinalIgnoreCase))
+            return;
 
-        results.Add(new SearchSongItem(videoId, title, string.IsNullOrWhiteSpace(subtitle) ? "YouTube Music" : subtitle, thumb, kind));
+        results.Add(new SearchSongItem(videoId, title, string.IsNullOrWhiteSpace(subtitle) ? "YouTube Music" : subtitle, thumb, "Canción"));
     }
 
     private static string ExtractRunsText(JsonElement parent, string propName)
@@ -983,7 +998,14 @@ public static class YtMusicApiBridge
 
         var (alive, initialVid, initialPaused) = await TryGetCurrentSongStateAsync(1200);
         if (!alive)
-            return await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: false, onStatus);
+        {
+            bool launched = await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: false, onStatus);
+            if (launched) return true;
+
+            // Graceful fallback when Pear/YTM Desktop local API isn't active (or user runs YTM PWA/browser):
+            // open the exact track URL directly so playback always succeeds.
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
 
         try
         {
@@ -1168,9 +1190,26 @@ public static class YtMusicApiBridge
             }
 
             if (prevItems.Count == 0)
-                return await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: true, onStatus);
+            {
+                bool reloaded = await LaunchOrReloadYtMusicWithSongAsync(videoId, forceRestart: true, onStatus);
+                if (reloaded) return true;
+            }
 
-            return false;
+            // Fallback: open exact track URL directly so playback never dead-ends
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
+        catch
+        {
+            return TryOpenUrl($"https://music.youtube.com/watch?v={Uri.EscapeDataString(videoId)}");
+        }
+    }
+
+    private static bool TryOpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            return true;
         }
         catch
         {
@@ -1197,10 +1236,11 @@ public static class YtMusicApiBridge
                 string artist = item.TryGetProperty("artistName", out var a) ? (a.GetString() ?? "") : "";
                 string album = item.TryGetProperty("collectionName", out var c) ? (c.GetString() ?? "") : "";
                 string? art = item.TryGetProperty("artworkUrl100", out var w) ? w.GetString()?.Replace("100x100bb", "120x120bb") : null;
+                string? trackUrl = item.TryGetProperty("trackViewUrl", out var u) ? u.GetString() : null;
                 if (string.IsNullOrWhiteSpace(title)) continue;
 
                 string sub = string.IsNullOrWhiteSpace(album) ? artist : $"{artist} • {album}";
-                results.Add(new SearchSongItem(string.Empty, title, sub, art, "Canción"));
+                results.Add(new SearchSongItem(string.Empty, title, sub, art, "Canción", trackUrl));
             }
         }
         catch { }
@@ -1208,7 +1248,108 @@ public static class YtMusicApiBridge
         return results;
     }
 
-    public static async Task LaunchAndSearchSpotifyAsync(string query)
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    private const byte VK_RETURN = 0x0D;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+
+    private static async Task<bool> TryInvokePlayButtonInWindowAsync(string processName, string? expectedTitle, int maxWaitMs = 4500)
+    {
+        string titleToken = (expectedTitle ?? string.Empty).Trim();
+        var sw = Stopwatch.StartNew();
+
+        while (sw.ElapsedMilliseconds < maxWaitMs)
+        {
+            await Task.Delay(350);
+
+            IntPtr hwnd = IntPtr.Zero;
+            var procs = Process.GetProcessesByName(processName);
+            foreach (var p in procs)
+            {
+                if (hwnd == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero)
+                    hwnd = p.MainWindowHandle;
+                p.Dispose();
+            }
+            if (hwnd == IntPtr.Zero) continue;
+
+            try
+            {
+                var root = AutomationElement.FromHandle(hwnd);
+                if (root == null) continue;
+
+                var winRect = root.Current.BoundingRectangle;
+                if (winRect.IsEmpty || winRect.Height < 200) continue;
+
+                // Exclude top header bar and bottom transport bar (where global Play/Pause lives)
+                double minTop = winRect.Top + 90;
+                double maxBottom = winRect.Bottom - 95;
+
+                var buttons = root.FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+                if (buttons == null || buttons.Count == 0) continue;
+
+                AutomationElement? bestMatch = null;
+                AutomationElement? fallbackPlay = null;
+
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var btn = buttons[i];
+                    string name;
+                    System.Windows.Rect rect;
+                    try
+                    {
+                        name = btn.Current.Name ?? string.Empty;
+                        rect = btn.Current.BoundingRectangle;
+                    }
+                    catch { continue; }
+
+                    if (rect.IsEmpty || rect.Width < 12 || rect.Height < 12) continue;
+                    if (rect.Top < minTop || rect.Bottom > maxBottom) continue;
+
+                    bool isPlayLabel =
+                        name.StartsWith("Reproducir", StringComparison.OrdinalIgnoreCase) ||
+                        name.StartsWith("Play", StringComparison.OrdinalIgnoreCase);
+                    if (!isPlayLabel) continue;
+
+                    // Exact match with the song title (e.g. "Reproducir Vampiresa" / "Play Vampiresa")
+                    if (!string.IsNullOrEmpty(titleToken) &&
+                        name.Contains(titleToken, StringComparison.OrdinalIgnoreCase))
+                    {
+                        bestMatch = btn;
+                        break;
+                    }
+
+                    fallbackPlay ??= btn;
+                }
+
+                var target = bestMatch ?? fallbackPlay;
+                if (target != null)
+                {
+                    if (target.TryGetCurrentPattern(InvokePattern.Pattern, out var invObj) && invObj is InvokePattern inv)
+                    {
+                        inv.Invoke();
+                        return true;
+                    }
+
+                    try
+                    {
+                        target.SetFocus();
+                        await Task.Delay(60);
+                        keybd_event(VK_RETURN, 0, 0, UIntPtr.Zero);
+                        keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                        return true;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        return false;
+    }
+
+    public static async Task<bool> LaunchAndSearchSpotifyAsync(string query, string? expectedTitle = null)
     {
         string clean = query.Trim();
         try
@@ -1224,7 +1365,7 @@ public static class YtMusicApiBridge
                 });
 
                 var sw = Stopwatch.StartNew();
-                while (sw.ElapsedMilliseconds < 5000)
+                while (sw.ElapsedMilliseconds < 6000)
                 {
                     await Task.Delay(300);
                     var procs = Process.GetProcessesByName("Spotify");
@@ -1232,20 +1373,85 @@ public static class YtMusicApiBridge
                     foreach (var p in procs) p.Dispose();
                     if (ready)
                     {
-                        await Task.Delay(500);
+                        await Task.Delay(700);
                         break;
                     }
                 }
             }
 
+            // Navigate Spotify Desktop to the song search (clean spaces, no '+' signs)
             Process.Start(new ProcessStartInfo
             {
-                FileName = $"spotify:search:{Uri.EscapeDataString(clean)}",
+                FileName = $"spotify:search:{clean.Replace("+", " ")}",
                 UseShellExecute = true
             });
             TryBringProcessWindowToFront("Spotify");
+
+            // Give Spotify's search UI a moment to render results, then invoke the Top Result / Song Play button via UIA
+            await Task.Delay(650);
+            return await TryInvokePlayButtonInWindowAsync("Spotify", expectedTitle ?? clean, maxWaitMs: 4500);
         }
-        catch { }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static async Task<bool> LaunchAmazonMusicAsync(string query, string? expectedTitle = null, bool openWebFallback = false)
+    {
+        string clean = query.Trim();
+        try
+        {
+            if (openWebFallback)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = $"https://music.amazon.com/search/{Uri.EscapeDataString(clean)}",
+                    UseShellExecute = true
+                });
+                return true;
+            }
+
+            LaunchNativeAmazonMusic(clean, openWebFallback: false);
+            await Task.Delay(900);
+
+            // Try to type query into Amazon Music's search input via UIA and press Play on the first result
+            IntPtr hwnd = IntPtr.Zero;
+            var procs = Process.GetProcessesByName("Amazon Music");
+            foreach (var p in procs)
+            {
+                if (hwnd == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero)
+                    hwnd = p.MainWindowHandle;
+                p.Dispose();
+            }
+
+            if (hwnd != IntPtr.Zero)
+            {
+                try
+                {
+                    var root = AutomationElement.FromHandle(hwnd);
+                    var searchEdit = root?.FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+                    if (searchEdit != null && searchEdit.TryGetCurrentPattern(ValuePattern.Pattern, out var vpObj) && vpObj is ValuePattern vp)
+                    {
+                        searchEdit.SetFocus();
+                        vp.SetValue(clean);
+                        await Task.Delay(120);
+                        keybd_event(VK_RETURN, 0, 0, UIntPtr.Zero);
+                        keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                        await Task.Delay(800);
+                        return await TryInvokePlayButtonInWindowAsync("Amazon Music", expectedTitle ?? clean, maxWaitMs: 4000);
+                    }
+                }
+                catch { }
+            }
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static void LaunchNativeAmazonMusic(string query, bool openWebFallback = false)

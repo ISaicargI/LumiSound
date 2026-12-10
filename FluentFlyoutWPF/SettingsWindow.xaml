@@ -70,11 +70,13 @@
 		<ui:NavigationView x:Name="RootNavigation"
                            Grid.Row="1"
                            PaneDisplayMode="Left"
+                           IsPaneOpen="True"
                            TransitionDuration="300"
                            IsPaneToggleVisible="true"
                            Margin="0, 0, 0, 0"
 						   FrameMargin="0, 0, 0, 0"
                            OpenPaneLength="250"
+                           CompactPaneLength="48"
                            IsTopSeparatorVisible="false"
                            IsFooterSeparatorVisible="false">
 

@@ -35,11 +35,13 @@ public class SourcesHubWindow : Window
     private static readonly Color BgCardHover = Color.FromArgb(0xFF, 0x27, 0x27, 0x2B);
     private static readonly Color BgCardActive = Color.FromArgb(0xFF, 0x24, 0x25, 0x29);
     private static readonly Color BorderCardIdle = Color.FromArgb(0xFF, 0x2B, 0x2B, 0x30);
-    private static readonly Color BorderCardActive = Color.FromArgb(0x66, 0x22, 0xD3, 0xEE);
+    private static Color BorderCardActive => LumiAccentPalette.CurrentBorderActive;
     private static readonly Color BgBtnIdle = Color.FromArgb(0xFF, 0x2B, 0x2B, 0x30);
     private static readonly Color BgBtnHover = Color.FromArgb(0xFF, 0x38, 0x38, 0x3E);
-    private static readonly Color CyanAccent = Color.FromRgb(0x22, 0xD3, 0xEE);
-    private static readonly Color TextOnCyan = Color.FromRgb(0x0B, 0x0F, 0x12);
+    private static Color CyanAccent => LumiAccentPalette.CurrentColor;
+    private static Color TextOnCyan => LumiAccentPalette.CurrentTextOnAccent;
+    private static Color AccentAlpha(byte alpha) { var c = CyanAccent; return Color.FromArgb(alpha, c.R, c.G, c.B); }
+    private static string AccentHex { get { var c = CyanAccent; return $"#{c.R:X2}{c.G:X2}{c.B:X2}"; } }
     private static readonly Color TextPrimary = Color.FromRgb(0xF4, 0xF4, 0xF5);
     private static readonly Color TextSecondary = Color.FromRgb(0xA1, 0xA1, 0xAA);
     private static readonly Color TextMuted = Color.FromRgb(0x71, 0x71, 0x7A);
@@ -93,6 +95,11 @@ public class SourcesHubWindow : Window
     private readonly DispatcherTimer _refreshTimer;
     private bool _isDraggingSlider;
     private bool _suppressDeactivateClose;
+    private bool _isClosed;
+    private bool _populateInFlight;
+    private bool _mixerPopulateInFlight;
+    private bool _pendingForcePopulate;
+    private bool _pendingForceMixerPopulate;
     private bool _ytmStateFetched;
     private string? _cachedYtmRepeatMode;
     private bool? _cachedYtmShuffle;
@@ -101,6 +108,7 @@ public class SourcesHubWindow : Window
     private readonly List<Action> _liveUpdaters = new();
     private readonly List<Action<Dictionary<string, AudioMixerHelper.MixerDeviceSnapshot>>> _mixerLiveUpdaters = new();
     private readonly Dictionary<string, BitmapImage> _thumbCache = new();
+    private readonly object _thumbCacheLock = new();
     private readonly Style? _slimSliderStyle;
 
     public static void Toggle(MainWindow mainWindow, double anchorLeftDip, double taskbarTopDip, bool openMixerTab = false)
@@ -125,13 +133,36 @@ public class SourcesHubWindow : Window
 
             _instance?.Close();
             double bottomAnchor = taskbarTopDip - 8;
-            _instance = new SourcesHubWindow(mainWindow, Math.Max(8, anchorLeftDip), bottomAnchor);
-            _instance.Populate(forceRebuild: true);
+            var hub = new SourcesHubWindow(mainWindow, Math.Max(8, anchorLeftDip), bottomAnchor);
+            _instance = hub;
+            hub._suppressDeactivateClose = true;
+            hub.Populate(forceRebuild: true);
             if (openMixerTab)
-                _instance.SwitchTab(isMixer: true);
-            _instance.Show();
-            _instance.RepositionAboveTaskbar();
-            _instance.Activate();
+                hub.SwitchTab(isMixer: true);
+            hub.Show();
+            if (!hub._isClosed)
+            {
+                hub.RepositionAboveTaskbar();
+                try
+                {
+                    var hwnd = new System.Windows.Interop.WindowInteropHelper(hub).Handle;
+                    if (hwnd != IntPtr.Zero)
+                        FluentFlyout.Classes.NativeMethods.SetForegroundWindow(hwnd);
+                }
+                catch { }
+                hub.Activate();
+                // Keep deactivate-close suppressed briefly (450ms) so pressing Win over a fullscreen game
+                // and clicking the taskbar widget doesn't immediately dismiss the hub when Start Menu closes.
+                _ = Task.Delay(450).ContinueWith(_ =>
+                {
+                    if (hub._isClosed) return;
+                    hub.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                    {
+                        if (!hub._isClosed && hub._activeOptionsPopup == null)
+                            hub._suppressDeactivateClose = false;
+                    }));
+                });
+            }
         }
         catch (Exception ex)
         {
@@ -146,13 +177,42 @@ public class SourcesHubWindow : Window
         _instance?.Dispatcher.BeginInvoke(() => _instance?.Populate(forceRebuild: true));
     }
 
+    public static void ReopenIfOpen()
+    {
+        var cur = _instance;
+        if (cur == null || !cur.IsVisible) return;
+        cur.Dispatcher.BeginInvoke(() =>
+        {
+            if (_instance != cur || !cur.IsVisible) return;
+            var mw = cur._mainWindow;
+            double anchorL = cur._anchorLeftDip;
+            double taskbarTop = cur._anchorBottomDip + 8;
+            bool wasMixer = cur._isMixerTab;
+            bool colorBarOpen = cur._amongUsColorBar.Visibility == Visibility.Visible;
+            cur._suppressDeactivateClose = true;
+            cur.Close();
+            _instance = null;
+            _lastClosedByDeactivateUtc = DateTime.MinValue;
+            Toggle(mw, anchorL, taskbarTop, wasMixer);
+            if (colorBarOpen && _instance != null)
+            {
+                _instance._amongUsColorBar.Visibility = Visibility.Visible;
+                _instance.RepositionAboveTaskbar();
+            }
+        });
+    }
+
     private void RepositionAboveTaskbar()
     {
         var wa = SystemParameters.WorkArea;
         double w = ActualWidth > 10 ? ActualWidth : Width;
         double h = ActualHeight > 10 ? ActualHeight : DesiredSize.Height;
-        Left = Math.Clamp(_anchorLeftDip, wa.Left + 8, Math.Max(wa.Left + 8, wa.Right - w - 8));
-        Top = Math.Clamp(_anchorBottomDip - h, wa.Top + 8, Math.Max(wa.Top + 8, wa.Bottom - h - 8));
+        double targetLeft = Math.Clamp(_anchorLeftDip, wa.Left + 8, Math.Max(wa.Left + 8, wa.Right - w - 8));
+        double targetTop = Math.Clamp(_anchorBottomDip - h, wa.Top + 8, Math.Max(wa.Top + 8, wa.Bottom - h - 8));
+        if (double.IsNaN(Left) || Math.Abs(Left - targetLeft) >= 1.0)
+            Left = targetLeft;
+        if (double.IsNaN(Top) || Math.Abs(Top - targetTop) >= 1.0)
+            Top = targetTop;
     }
 
     private SourcesHubWindow(MainWindow mainWindow, double anchorLeftDip, double anchorBottomDip)
@@ -262,20 +322,21 @@ public class SourcesHubWindow : Window
         pinnedStack.Children.Add(MakeGlyph("\uE718", 9.5, CyanAccent));
         pinnedStack.Children.Add(new TextBlock
         {
-            Text = Tr("Fijado ×", "Pinned ×"),
+            Text = Tr("Fijado en barra • Volver a Auto ×", "Pinned to taskbar • Auto Priority ×"),
             FontSize = 9.5,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(CyanAccent),
-            Margin = new Thickness(4, 0, 0, 0)
+            Margin = new Thickness(5, 0, 0, 0)
         });
         _pinnedPill = new Border
         {
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(Color.FromArgb(0x1E, 0x22, 0xD3, 0xEE)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0x22, 0xD3, 0xEE)),
+            Background = new SolidColorBrush(AccentAlpha(0x1E)),
+            BorderBrush = new SolidColorBrush(AccentAlpha(0x66)),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(7, 2, 7, 2),
-            Margin = new Thickness(5, 1, 0, 0),
+            Padding = new Thickness(8, 3, 9, 3),
+            Margin = new Thickness(0, -2, 0, 8),
+            HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
             Visibility = Visibility.Collapsed,
@@ -288,7 +349,6 @@ public class SourcesHubWindow : Window
             _mainWindow.PinSession(null);
             Populate(forceRebuild: true);
         };
-        titleGroup.Children.Add(_pinnedPill);
 
         Grid.SetColumn(titleGroup, 0);
         headerGrid.Children.Add(titleGroup);
@@ -362,6 +422,7 @@ public class SourcesHubWindow : Window
         Grid.SetColumn(tabHost, 1);
         headerGrid.Children.Add(tabHost);
         mainStack.Children.Add(headerGrid);
+        mainStack.Children.Add(_pinnedPill);
 
         var colorBarStack = new StackPanel { Orientation = Orientation.Vertical };
         var colorBarHeader = new Grid { Margin = new Thickness(0, 0, 0, 6) };
@@ -474,6 +535,62 @@ public class SourcesHubWindow : Window
             colorWrap.Children.Add(dotRing);
         }
         colorBarStack.Children.Add(colorWrap);
+
+        // Accent Color Preset Swatches (live theme accent for Hub, sliders, progress bar & visualizer)
+        colorBarStack.Children.Add(new Border
+        {
+            Height = 1,
+            Background = new SolidColorBrush(DividerColor),
+            Margin = new Thickness(0, 4, 0, 6)
+        });
+        colorBarStack.Children.Add(new TextBlock
+        {
+            Text = Tr("Color de acento", "Accent Color"),
+            FontSize = 10.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(TextSecondary),
+            Margin = new Thickness(0, 0, 0, 5)
+        });
+        var accentWrap = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        string currentAccentId = LumiAccentPalette.Current.Id;
+        foreach (var acc in LumiAccentPalette.Presets)
+        {
+            var capturedAcc = acc;
+            bool isSelectedAcc = string.Equals(currentAccentId, capturedAcc.Id, StringComparison.OrdinalIgnoreCase);
+            var accFill = new Border
+            {
+                Width = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                Background = new SolidColorBrush(capturedAcc.Accent),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x88, 0x0A, 0x0C, 0x10)),
+                BorderThickness = new Thickness(1)
+            };
+            var accRing = new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(1),
+                Margin = new Thickness(0, 0, 6, 4),
+                BorderThickness = new Thickness(2),
+                BorderBrush = isSelectedAcc ? new SolidColorBrush(Colors.White) : Brushes.Transparent,
+                Cursor = Cursors.Hand,
+                ToolTip = LumiAccentPalette.GetLocalizedName(capturedAcc.Id, IsSpanish),
+                Child = accFill
+            };
+            accRing.PreviewMouseLeftButtonDown += (_, ev) =>
+            {
+                ev.Handled = true;
+                LumiAccentPalette.SetGlobalAccent(capturedAcc.Id);
+            };
+            accentWrap.Children.Add(accRing);
+        }
+        colorBarStack.Children.Add(accentWrap);
 
         _amongUsColorBar = new Border
         {
@@ -674,8 +791,8 @@ public class SourcesHubWindow : Window
         _statusBanner = new Border
         {
             CornerRadius = new CornerRadius(6),
-            Background = new SolidColorBrush(Color.FromArgb(0x1C, 0x22, 0xD3, 0xEE)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x45, 0x22, 0xD3, 0xEE)),
+            Background = new SolidColorBrush(AccentAlpha(0x1C)),
+            BorderBrush = new SolidColorBrush(AccentAlpha(0x45)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(0, 0, 0, 8),
@@ -826,7 +943,8 @@ public class SourcesHubWindow : Window
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
         _refreshTimer.Tick += (_, _) =>
         {
-            if (_isDraggingSlider) return;
+            if (_isClosed || _isDraggingSlider) return;
+            if (_activeOptionsPopup != null && _activeOptionsPopup.IsOpen) return;
             if (_isMixerTab)
                 PopulateMixer(forceRebuild: false);
             else
@@ -836,7 +954,7 @@ public class SourcesHubWindow : Window
 
         Deactivated += (_, _) =>
         {
-            if (_suppressDeactivateClose) return;
+            if (_suppressDeactivateClose || _isClosed) return;
             _lastClosedByDeactivateUtc = DateTime.UtcNow;
             _refreshTimer.Stop();
             try { if (_activeOptionsPopup != null) _activeOptionsPopup.IsOpen = false; } catch { }
@@ -845,6 +963,7 @@ public class SourcesHubWindow : Window
         };
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _refreshTimer.Stop();
             try { if (_activeOptionsPopup != null) _activeOptionsPopup.IsOpen = false; } catch { }
             if (_instance == this) _instance = null;
@@ -857,10 +976,10 @@ public class SourcesHubWindow : Window
         _statusBannerText.Foreground = new SolidColorBrush(isError ? Color.FromRgb(0xFB, 0x71, 0x85) : CyanAccent);
         _statusBanner.Background = new SolidColorBrush(isError
             ? Color.FromArgb(0x20, 0xFB, 0x71, 0x85)
-            : Color.FromArgb(0x1C, 0x22, 0xD3, 0xEE));
+            : AccentAlpha(0x1C));
         _statusBanner.BorderBrush = new SolidColorBrush(isError
             ? Color.FromArgb(0x55, 0xFB, 0x71, 0x85)
-            : Color.FromArgb(0x45, 0x22, 0xD3, 0xEE));
+            : AccentAlpha(0x45));
         _statusBanner.Visibility = Visibility.Visible;
     }
 
@@ -869,7 +988,7 @@ public class SourcesHubWindow : Window
         _statusBanner.Visibility = Visibility.Collapsed;
     }
 
-    private void RefreshMicFooterButton()
+    private void RefreshMicFooterButton(AudioMixerHelper.MixerCaptureSnapshot? preloadedMic = null, bool usePreloaded = false)
     {
         if (!SettingsManager.Current.LumiMicControlEnabled)
         {
@@ -877,7 +996,7 @@ public class SourcesHubWindow : Window
             return;
         }
 
-        var mic = AudioMixerHelper.GetDefaultCaptureDevice();
+        var mic = usePreloaded ? preloadedMic : AudioMixerHelper.GetDefaultCaptureDevice();
         if (mic == null)
         {
             _micFooterBtn.Visibility = Visibility.Collapsed;
@@ -1066,7 +1185,7 @@ public class SourcesHubWindow : Window
                                                 <RepeatButton.Template>
                                                     <ControlTemplate TargetType="RepeatButton">
                                                         <Grid Height="16" Background="Transparent">
-                                                            <Border Height="4" CornerRadius="2" Background="#22D3EE" VerticalAlignment="Center"/>
+                                                            <Border Height="4" CornerRadius="2" Background="__ACCENT_HEX__" VerticalAlignment="Center"/>
                                                         </Grid>
                                                     </ControlTemplate>
                                                 </RepeatButton.Template>
@@ -1085,7 +1204,7 @@ public class SourcesHubWindow : Window
                                             <Thumb Cursor="Hand">
                                                 <Thumb.Template>
                                                     <ControlTemplate TargetType="Thumb">
-                                                        <Border Width="12" Height="12" CornerRadius="6" Background="#22D3EE" BorderBrush="#161618" BorderThickness="1.5"/>
+                                                        <Border Width="12" Height="12" CornerRadius="6" Background="__ACCENT_HEX__" BorderBrush="#161618" BorderThickness="1.5"/>
                                                     </ControlTemplate>
                                                 </Thumb.Template>
                                             </Thumb>
@@ -1097,7 +1216,7 @@ public class SourcesHubWindow : Window
                     </Setter>
                 </Style>
                 """;
-            if (XamlReader.Parse(slXaml) is Style slStyle)
+            if (XamlReader.Parse(slXaml.Replace("__ACCENT_HEX__", AccentHex)) is Style slStyle)
             {
                 slStyle.Seal();
                 return slStyle;
@@ -1298,8 +1417,8 @@ public class SourcesHubWindow : Window
         var directRow = new Border
         {
             CornerRadius = new CornerRadius(8),
-            Background = new SolidColorBrush(Color.FromArgb(0x20, 0x22, 0xD3, 0xEE)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0x22, 0xD3, 0xEE)),
+            Background = new SolidColorBrush(AccentAlpha(0x20)),
+            BorderBrush = new SolidColorBrush(AccentAlpha(0x55)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 7, 10, 7),
             Margin = new Thickness(0, 0, 0, 6),
@@ -1332,23 +1451,24 @@ public class SourcesHubWindow : Window
 
         foreach (var song in items.Take(6))
         {
-            string cleanArtist = song.Subtitle.Split('•')[0].Trim();
-            string cleanQuery = string.IsNullOrWhiteSpace(cleanArtist) ? song.Title : $"{song.Title} {cleanArtist}";
-            var row = BuildSearchResultRow(song, targetApp,
-                onPrimaryClick: async () => await TriggerExternalAppSearchAsync(targetApp, cleanQuery, openWebFallback: false),
+            var capturedSong = song;
+            string cleanArtist = capturedSong.Subtitle.Split('•')[0].Trim();
+            string cleanQuery = string.IsNullOrWhiteSpace(cleanArtist) ? capturedSong.Title : $"{capturedSong.Title} {cleanArtist}";
+            var row = BuildSearchResultRow(capturedSong, targetApp,
+                onPrimaryClick: async () => await TriggerExternalAppSearchAsync(targetApp, cleanQuery, openWebFallback: false, expectedTitle: capturedSong.Title),
                 onWebFallbackClick: targetApp == "Amazon"
-                    ? async () => await TriggerExternalAppSearchAsync("Amazon", cleanQuery, openWebFallback: true)
+                    ? async () => await TriggerExternalAppSearchAsync("Amazon", cleanQuery, openWebFallback: true, expectedTitle: capturedSong.Title)
                     : null);
             _searchResultsPanel.Children.Add(row);
         }
     }
 
-    private async Task TriggerExternalAppSearchAsync(string targetApp, string cleanQuery, bool openWebFallback)
+    private async Task TriggerExternalAppSearchAsync(string targetApp, string cleanQuery, bool openWebFallback, string? expectedTitle = null)
     {
         if (targetApp == "Spotify")
         {
-            ShowStatusBanner(Tr("Abriendo Spotify con tu búsqueda...", "Opening Spotify with your search..."));
-            await YtMusicApiBridge.LaunchAndSearchSpotifyAsync(cleanQuery);
+            ShowStatusBanner(Tr("Reproduciendo canción en Spotify...", "Playing song in Spotify..."));
+            await YtMusicApiBridge.LaunchAndSearchSpotifyAsync(cleanQuery, expectedTitle);
             _searchBox.Text = "";
             _searchResultsPanel.Children.Clear();
             _searchResultsScroll.Visibility = Visibility.Collapsed;
@@ -1358,14 +1478,15 @@ public class SourcesHubWindow : Window
         {
             if (openWebFallback)
             {
-                YtMusicApiBridge.LaunchNativeAmazonMusic(cleanQuery, openWebFallback: true);
-                ShowStatusBanner(Tr($"Abriendo Amazon Music Web para \"{cleanQuery}\"...", $"Opening Amazon Music Web for \"{cleanQuery}\"..."));
+                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, openWebFallback: true);
+                ShowStatusBanner(Tr($"Abriendo Amazon Music para \"{cleanQuery}\"...", $"Opening Amazon Music for \"{cleanQuery}\"..."));
             }
             else
             {
                 try { Clipboard.SetText(cleanQuery); } catch { }
-                YtMusicApiBridge.LaunchNativeAmazonMusic(cleanQuery, openWebFallback: false);
-                ShowStatusBanner(Tr($"Amazon Music abierto • \"{cleanQuery}\" copiado (Ctrl+V para buscar)", $"Amazon Music opened • \"{cleanQuery}\" copied (Ctrl+V to search)"));
+                ShowStatusBanner(Tr($"Reproduciendo \"{cleanQuery}\" en Amazon Music...", $"Playing \"{cleanQuery}\" in Amazon Music..."));
+                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, openWebFallback: false);
+                HideStatusBanner();
             }
         }
     }
@@ -1538,119 +1659,221 @@ public class SourcesHubWindow : Window
 
     public void Populate(bool forceRebuild = false)
     {
-        if (_isDraggingSlider) return;
+        _ = PopulateAsync(forceRebuild);
+    }
 
-        RefreshMicFooterButton();
-        var sessions = _mainWindow.GetSwitchableSessions();
-        string pinnedId = SettingsManager.Current.PinnedSessionId ?? string.Empty;
-        string activeId = _mainWindow.GetActiveMediaSession()?.Id ?? string.Empty;
-        var (byPid, byName) = YtMusicApiBridge.GetPerProcessAudioChannels();
+    private async Task PopulateAsync(bool forceRebuild)
+    {
+        if (_isClosed || _isDraggingSlider) return;
+        if (!forceRebuild && _activeOptionsPopup != null && _activeOptionsPopup.IsOpen) return;
 
-        if (!_ytmStateFetched && sessions.Any(s => YtMusicApiBridge.IsYtMusicSession(s.Id)))
+        if (_populateInFlight)
         {
-            _ytmStateFetched = true;
-            _ = RefreshYtmRepeatShuffleAsync();
-        }
-
-        _footerOutputText.Text = YtMusicApiBridge.GetDefaultAudioOutputDisplayName();
-
-        bool isAuto = string.IsNullOrEmpty(pinnedId);
-        _pinnedPill.Visibility = isAuto ? Visibility.Collapsed : Visibility.Visible;
-
-        _countBadgeText.Text = sessions.Count == 1 ? Tr("1 fuente", "1 source") : Tr($"{sessions.Count} fuentes", $"{sessions.Count} sources");
-
-        if (sessions.Count == 0)
-        {
-            if (!_resyncAttemptedOnEmpty)
-            {
-                _resyncAttemptedOnEmpty = true;
-                _ = _mainWindow.EnsureMediaSessionsSyncedAsync(forceCheck: true);
-            }
-            _lastStructureSignature = "EMPTY";
-            _liveUpdaters.Clear();
-            _listPanel.Children.Clear();
-            _listPanel.Children.Add(new Border
-            {
-                CornerRadius = new CornerRadius(9),
-                Background = new SolidColorBrush(BgCardIdle),
-                BorderBrush = new SolidColorBrush(BorderCardIdle),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(14, 16, 14, 16),
-                Child = new TextBlock
-                {
-                    Text = Tr("Sin fuentes multimedia activas en este momento.", "No active media sources right now."),
-                    FontSize = 11.5,
-                    Foreground = new SolidColorBrush(TextSecondary),
-                    HorizontalAlignment = HorizontalAlignment.Center
-                }
-            });
+            if (forceRebuild) _pendingForcePopulate = true;
             return;
         }
 
-        _resyncAttemptedOnEmpty = false;
-        var items = sessions.Select(s =>
+        _populateInFlight = true;
+        try
         {
-            string sid = s.Id ?? string.Empty;
-            var ch = YtMusicApiBridge.ResolveAudioChannel(sid, byPid, byName);
-            string? procName = YtMusicApiBridge.ResolveProcessNameForSession(sid);
-            bool playing = false;
-            string title = Tr("Sin título", "Untitled");
-            string artist = string.Empty;
-            GlobalSystemMediaTransportControlsSessionPlaybackInfo? pb = null;
-            GlobalSystemMediaTransportControlsSessionTimelineProperties? tl = null;
-            BitmapImage? thumb = null;
-            int thumbHash = 0;
+            var sessions = _mainWindow.GetSwitchableSessions();
+            string pinnedId = SettingsManager.Current.PinnedSessionId ?? string.Empty;
+            string activeId = _mainWindow.GetActiveMediaSession()?.Id ?? string.Empty;
 
-            try
+            if (!_ytmStateFetched && sessions.Any(s => YtMusicApiBridge.IsYtMusicSession(s.Id)))
             {
-                if (s.ControlSession != null)
+                _ytmStateFetched = true;
+                _ = RefreshYtmRepeatShuffleAsync();
+            }
+
+            // Offload all COM audio enumeration and WinRT media/thumbnail queries off the WPF UI thread
+            // to prevent UI freezes when hovering or interacting with the hub.
+            var (micSnapshot, defaultOutputName, items, extraAudioApps) = await Task.Run(async () =>
+            {
+                AudioMixerHelper.MixerCaptureSnapshot? mic = null;
+                try { mic = AudioMixerHelper.GetDefaultCaptureDevice(); } catch { }
+
+                string outName = string.Empty;
+                try { outName = YtMusicApiBridge.GetDefaultAudioOutputDisplayName(); } catch { }
+
+                var extraApps = new List<(string ChannelName, AudioMixerHelper.MixerAppSnapshot App)>();
+                try
                 {
-                    pb = s.ControlSession.GetPlaybackInfo();
-                    playing = pb?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-                    tl = s.ControlSession.GetTimelineProperties();
-                    var propsTask = s.ControlSession.TryGetMediaPropertiesAsync().AsTask();
-                    var props = propsTask.Wait(250) ? propsTask.Result : null;
-                    if (props != null)
+                    var allDevices = AudioMixerHelper.GetPlaybackDevicesWithApps();
+                    foreach (var dev in allDevices)
                     {
-                        if (!string.IsNullOrWhiteSpace(props.Title)) title = props.Title;
-                        if (!string.IsNullOrWhiteSpace(props.Artist)) artist = props.Artist;
-                        if (props.Thumbnail != null)
+                        foreach (var app in dev.Apps)
                         {
-                            thumbHash = BitmapHelper.GetStableThumbnailHash(props.Thumbnail);
-                            string cacheKey = $"{sid}|{title}|{artist}|{thumbHash}";
-                            if (!_thumbCache.TryGetValue(cacheKey, out thumb))
+                            if (app.IsSystemSounds) continue;
+                            if (app.ProcessName.Equals("LumiSound", StringComparison.OrdinalIgnoreCase) ||
+                                app.ProcessName.Equals("FluentFlyout", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            extraApps.Add((dev.ShortName, app));
+                        }
+                    }
+                }
+                catch { }
+
+                if (sessions.Count == 0)
+                    return (mic, outName, new List<SessionSnapshot>(), extraApps);
+
+                var (byPid, byName) = YtMusicApiBridge.GetPerProcessAudioChannels();
+                var list = new List<SessionSnapshot>(sessions.Count);
+
+                foreach (var s in sessions)
+                {
+                    string sid = s.Id ?? string.Empty;
+                    var ch = YtMusicApiBridge.ResolveAudioChannel(sid, byPid, byName);
+                    string? procName = YtMusicApiBridge.ResolveProcessNameForSession(sid);
+                    bool playing = false;
+                    string title = Tr("Sin título", "Untitled");
+                    string artist = string.Empty;
+                    GlobalSystemMediaTransportControlsSessionPlaybackInfo? pb = null;
+                    GlobalSystemMediaTransportControlsSessionTimelineProperties? tl = null;
+                    BitmapImage? thumb = null;
+                    int thumbHash = 0;
+
+                    try
+                    {
+                        if (s.ControlSession != null)
+                        {
+                            pb = s.ControlSession.GetPlaybackInfo();
+                            playing = pb?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                            tl = s.ControlSession.GetTimelineProperties();
+                            var propsTask = s.ControlSession.TryGetMediaPropertiesAsync().AsTask();
+                            var completed = await Task.WhenAny(propsTask, Task.Delay(250)).ConfigureAwait(false);
+                            var props = completed == propsTask && propsTask.Status == TaskStatus.RanToCompletion
+                                ? await propsTask.ConfigureAwait(false)
+                                : null;
+                            if (props != null)
                             {
-                                thumb = BitmapHelper.GetThumbnail(props.Thumbnail);
-                                if (thumb != null)
+                                if (!string.IsNullOrWhiteSpace(props.Title)) title = props.Title;
+                                if (!string.IsNullOrWhiteSpace(props.Artist)) artist = props.Artist;
+                                if (props.Thumbnail != null)
                                 {
-                                    if (_thumbCache.Count > 40) _thumbCache.Clear();
-                                    _thumbCache[cacheKey] = thumb;
+                                    thumbHash = BitmapHelper.GetStableThumbnailHash(props.Thumbnail);
+                                    string cacheKey = $"{sid}|{title}|{artist}|{thumbHash}";
+                                    bool hit;
+                                    lock (_thumbCacheLock)
+                                    {
+                                        hit = _thumbCache.TryGetValue(cacheKey, out thumb);
+                                    }
+                                    if (!hit)
+                                    {
+                                        thumb = BitmapHelper.GetThumbnail(props.Thumbnail);
+                                        if (thumb != null)
+                                        {
+                                            lock (_thumbCacheLock)
+                                            {
+                                                if (_thumbCache.Count > 40) _thumbCache.Clear();
+                                                _thumbCache[cacheKey] = thumb;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                    catch { }
+
+                    list.Add(new SessionSnapshot
+                    {
+                        Session = s,
+                        SessionId = sid,
+                        ProcessName = procName ?? string.Empty,
+                        Channel = ch?.ChannelBadge ?? Tr("CANAL MULTIMEDIA", "MEDIA CHANNEL"),
+                        SortOrder = ch?.SortOrder ?? 50,
+                        AudioInfo = ch,
+                        IsPlaying = playing,
+                        Title = title,
+                        Artist = artist,
+                        PlaybackInfo = pb,
+                        Timeline = tl,
+                        Thumbnail = thumb,
+                        ThumbnailHash = thumbHash
+                    });
                 }
-            }
-            catch { }
 
-            return new SessionSnapshot
+                return (mic, outName, list, extraApps);
+            });
+
+            if (_isClosed || _isDraggingSlider) return;
+            if (!forceRebuild && _activeOptionsPopup != null && _activeOptionsPopup.IsOpen) return;
+
+            RefreshMicFooterButton(micSnapshot, usePreloaded: true);
+            if (!string.IsNullOrEmpty(defaultOutputName))
+                _footerOutputText.Text = defaultOutputName;
+
+            bool isAuto = string.IsNullOrEmpty(pinnedId);
+            _pinnedPill.Visibility = isAuto ? Visibility.Collapsed : Visibility.Visible;
+
+            // Filter extra audio apps (games, Discord, etc.) that are NOT already represented by an SMTC media session
+            var smtcProcs = new HashSet<string>(
+                items.Select(i => i.ProcessName).Where(p => !string.IsNullOrWhiteSpace(p)),
+                StringComparer.OrdinalIgnoreCase);
+            var filteredExtraApps = extraAudioApps
+                .Where(x => string.IsNullOrWhiteSpace(x.App.ProcessName) || !smtcProcs.Contains(x.App.ProcessName))
+                .GroupBy(x => $"{x.App.DeviceId}|{x.App.Key}", StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .Take(6)
+                .ToList();
+
+            int totalSources = sessions.Count + filteredExtraApps.Count;
+            _countBadgeText.Text = totalSources == 1 ? Tr("1 fuente", "1 source") : Tr($"{totalSources} fuentes", $"{totalSources} sources");
+
+            if (sessions.Count == 0 && filteredExtraApps.Count == 0)
             {
-                Session = s,
-                SessionId = sid,
-                ProcessName = procName ?? string.Empty,
-                Channel = ch?.ChannelBadge ?? Tr("CANAL MULTIMEDIA", "MEDIA CHANNEL"),
-                SortOrder = ch?.SortOrder ?? 50,
-                AudioInfo = ch,
-                IsPlaying = playing,
-                Title = title,
-                Artist = artist,
-                PlaybackInfo = pb,
-                Timeline = tl,
-                Thumbnail = thumb,
-                ThumbnailHash = thumbHash
-            };
-        }).ToList();
+                if (!_resyncAttemptedOnEmpty)
+                {
+                    _resyncAttemptedOnEmpty = true;
+                    _ = _mainWindow.EnsureMediaSessionsSyncedAsync(forceCheck: true);
+                }
+                _lastStructureSignature = "EMPTY";
+                _liveUpdaters.Clear();
+                _listPanel.Children.Clear();
+                _listPanel.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(9),
+                    Background = new SolidColorBrush(BgCardIdle),
+                    BorderBrush = new SolidColorBrush(BorderCardIdle),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(14, 16, 14, 16),
+                    Child = new TextBlock
+                    {
+                        Text = Tr("Sin fuentes multimedia activas en este momento.", "No active media sources right now."),
+                        FontSize = 11.5,
+                        Foreground = new SolidColorBrush(TextSecondary),
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    }
+                });
+                return;
+            }
 
+            _resyncAttemptedOnEmpty = false;
+            ApplyPopulatedSessions(items, filteredExtraApps, pinnedId, activeId, forceRebuild);
+        }
+        catch (Exception ex)
+        {
+            Logger.Debug(ex, "SourcesHubWindow.PopulateAsync failed");
+        }
+        finally
+        {
+            _populateInFlight = false;
+            if (_pendingForcePopulate && !_isClosed)
+            {
+                _pendingForcePopulate = false;
+                _ = PopulateAsync(forceRebuild: true);
+            }
+        }
+    }
+
+    private void ApplyPopulatedSessions(
+        List<SessionSnapshot> items,
+        List<(string ChannelName, AudioMixerHelper.MixerAppSnapshot App)> extraAudioApps,
+        string pinnedId,
+        string activeId,
+        bool forceRebuild)
+    {
         string sig = string.Join("||", new[]
         {
             pinnedId,
@@ -1660,7 +1883,9 @@ public class SourcesHubWindow : Window
             _ytmQueueExpanded.ToString(),
             _cachedYtmQueue.Count.ToString(),
             _cachedYtmQueue.FirstOrDefault(q => q.Selected)?.VideoId ?? "",
-            string.Join(";", items.Select(i => $"{i.SessionId}|{i.Channel}|{i.Title}|{i.Artist}|{i.IsPlaying}|{i.AudioInfo?.IsMuted}|{i.ThumbnailHash}"))
+            string.Join(";", items.Select(i => $"{i.SessionId}|{i.Channel}|{i.Title}|{i.Artist}|{i.IsPlaying}|{i.AudioInfo?.IsMuted}|{i.ThumbnailHash}")),
+            $"HIDEALL:{SettingsManager.Current.LumiHideExtraAudioApps}|HID:{string.Join(",", SettingsManager.Current.LumiHiddenAudioApps ?? [])}",
+            string.Join(";", extraAudioApps.Select(e => $"{e.App.DeviceId}|{e.App.Key}|{e.App.IsMuted}|{Math.Round(e.App.Volume * 100)}"))
         });
 
         if (!forceRebuild && sig == _lastStructureSignature && _liveUpdaters.Count > 0)
@@ -1707,6 +1932,284 @@ public class SourcesHubWindow : Window
                 _listPanel.Children.Add(BuildSessionCard(item, pinnedId, activeId));
             }
         }
+
+        if (extraAudioApps.Count > 0)
+        {
+            var hiddenSet = new HashSet<string>(
+                SettingsManager.Current.LumiHiddenAudioApps ?? [],
+                StringComparer.OrdinalIgnoreCase);
+
+            var visibleApps = extraAudioApps
+                .Where(x => !hiddenSet.Contains(string.IsNullOrWhiteSpace(x.App.ProcessName) ? x.App.DisplayName : x.App.ProcessName))
+                .ToList();
+            int hiddenCount = extraAudioApps.Count - visibleApps.Count;
+            bool hideAll = SettingsManager.Current.LumiHideExtraAudioApps;
+
+            _listPanel.Children.Add(BuildExtraAudioAppsHeader(visibleApps.Count, hiddenCount, hideAll));
+            if (!hideAll)
+            {
+                foreach (var (channelName, app) in visibleApps)
+                {
+                    _listPanel.Children.Add(BuildQuickAudioAppCard(channelName, app));
+                }
+            }
+        }
+    }
+
+    private Grid BuildExtraAudioAppsHeader(int visibleCount, int hiddenCount, bool hideAll)
+    {
+        var header = new Grid { Margin = new Thickness(0, 6, 0, 5) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(new Border
+        {
+            Width = 6,
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
+            Background = new SolidColorBrush(CyanAccent),
+            Margin = new Thickness(2, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        left.Children.Add(new TextBlock
+        {
+            Text = Tr("JUEGOS Y APPS DE AUDIO", "GAMES & AUDIO APPS"),
+            FontSize = 9.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(TextSecondary),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        Grid.SetColumn(left, 0);
+        header.Children.Add(left);
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (hiddenCount > 0)
+        {
+            var restoreBtn = new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(BgBtnIdle),
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(0, 0, 5, 0),
+                Cursor = Cursors.Hand,
+                ToolTip = Tr("Mostrar apps ocultas nuevamente", "Restore hidden apps"),
+                Child = new TextBlock
+                {
+                    Text = Tr($"Restaurar ({hiddenCount})", $"Restore ({hiddenCount})"),
+                    FontSize = 9,
+                    Foreground = new SolidColorBrush(CyanAccent)
+                }
+            };
+            restoreBtn.MouseEnter += (_, _) => restoreBtn.Background = new SolidColorBrush(BgBtnHover);
+            restoreBtn.MouseLeave += (_, _) => restoreBtn.Background = new SolidColorBrush(BgBtnIdle);
+            restoreBtn.PreviewMouseLeftButtonDown += (_, ev) =>
+            {
+                ev.Handled = true;
+                SettingsManager.Current.LumiHiddenAudioApps = [];
+                SettingsManager.SaveSettings();
+                Populate(forceRebuild: true);
+            };
+            actions.Children.Add(restoreBtn);
+        }
+
+        var toggleAllBtn = new Border
+        {
+            CornerRadius = new CornerRadius(5),
+            Background = new SolidColorBrush(BgBtnIdle),
+            Padding = new Thickness(6, 2, 6, 2),
+            Cursor = Cursors.Hand,
+            ToolTip = hideAll
+                ? Tr("Mostrar sección de juegos y apps", "Show games & audio apps section")
+                : Tr("Ocultar todos los juegos y apps", "Hide all games & audio apps"),
+            Child = new TextBlock
+            {
+                Text = hideAll
+                    ? Tr($"Mostrar ({visibleCount})", $"Show ({visibleCount})")
+                    : Tr("Ocultar todos", "Hide all"),
+                FontSize = 9,
+                Foreground = new SolidColorBrush(TextSecondary)
+            }
+        };
+        toggleAllBtn.MouseEnter += (_, _) => toggleAllBtn.Background = new SolidColorBrush(BgBtnHover);
+        toggleAllBtn.MouseLeave += (_, _) => toggleAllBtn.Background = new SolidColorBrush(BgBtnIdle);
+        toggleAllBtn.PreviewMouseLeftButtonDown += (_, ev) =>
+        {
+            ev.Handled = true;
+            SettingsManager.Current.LumiHideExtraAudioApps = !hideAll;
+            Populate(forceRebuild: true);
+        };
+        actions.Children.Add(toggleAllBtn);
+
+        Grid.SetColumn(actions, 1);
+        header.Children.Add(actions);
+        return header;
+    }
+
+    private Border BuildQuickAudioAppCard(string channelName, AudioMixerHelper.MixerAppSnapshot app)
+    {
+        var capturedApp = app;
+        bool isMuted = capturedApp.IsMuted;
+
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(9),
+            Background = new SolidColorBrush(BgCardIdle),
+            BorderBrush = new SolidColorBrush(BorderCardIdle),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10, 7, 10, 7),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+
+        var root = new StackPanel { Orientation = Orientation.Vertical };
+        var topRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var iconHost = new Border
+        {
+            Width = 20,
+            Height = 20,
+            CornerRadius = new CornerRadius(4),
+            Margin = new Thickness(0, 0, 7, 0),
+            Background = new SolidColorBrush(BgBtnIdle),
+            Child = capturedApp.Icon != null
+                ? new Image { Source = capturedApp.Icon, Width = 14, Height = 14, Stretch = Stretch.Uniform }
+                : MakeGlyph("\uE7FC", 11, CyanAccent)
+        };
+        Grid.SetColumn(iconHost, 0);
+        topRow.Children.Add(iconHost);
+
+        var nameText = new TextBlock
+        {
+            Text = capturedApp.DisplayName,
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(TextPrimary),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        Grid.SetColumn(nameText, 1);
+        topRow.Children.Add(nameText);
+
+        var chBadge = new Border
+        {
+            CornerRadius = new CornerRadius(5),
+            Background = new SolidColorBrush(BgBtnIdle),
+            Padding = new Thickness(5, 1, 5, 1),
+            Margin = new Thickness(6, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = channelName,
+                FontSize = 9,
+                Foreground = new SolidColorBrush(TextSecondary)
+            }
+        };
+        Grid.SetColumn(chBadge, 2);
+        topRow.Children.Add(chBadge);
+
+        var hideOneBtn = new Border
+        {
+            Width = 18,
+            Height = 18,
+            CornerRadius = new CornerRadius(4),
+            Background = Brushes.Transparent,
+            Margin = new Thickness(4, 0, 0, 0),
+            Cursor = Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = Tr("Ocultar esta app de Multimedia", "Hide this app from Media"),
+            Child = MakeGlyph("\uE711", 8.5, TextMuted)
+        };
+        hideOneBtn.MouseEnter += (_, _) => hideOneBtn.Background = new SolidColorBrush(BgBtnHover);
+        hideOneBtn.MouseLeave += (_, _) => hideOneBtn.Background = Brushes.Transparent;
+        hideOneBtn.PreviewMouseLeftButtonDown += (_, ev) =>
+        {
+            ev.Handled = true;
+            string idToHide = string.IsNullOrWhiteSpace(capturedApp.ProcessName) ? capturedApp.DisplayName : capturedApp.ProcessName;
+            var list = new List<string>(SettingsManager.Current.LumiHiddenAudioApps ?? []);
+            if (!list.Any(x => x.Equals(idToHide, StringComparison.OrdinalIgnoreCase)))
+            {
+                list.Add(idToHide);
+                SettingsManager.Current.LumiHiddenAudioApps = list;
+                SettingsManager.SaveSettings();
+            }
+            Populate(forceRebuild: true);
+        };
+        Grid.SetColumn(hideOneBtn, 3);
+        topRow.Children.Add(hideOneBtn);
+
+        root.Children.Add(topRow);
+
+        var volRow = new Grid();
+        volRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        volRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        volRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+
+        var muteGlyph = MakeGlyph(isMuted ? "\uE74F" : "\uE767", 11.5, isMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
+        var muteBtn = new Border
+        {
+            Width = 22,
+            Height = 22,
+            CornerRadius = new CornerRadius(5),
+            Background = Brushes.Transparent,
+            Margin = new Thickness(0, 0, 6, 0),
+            Cursor = Cursors.Hand,
+            ToolTip = isMuted ? Tr("Activar sonido", "Unmute") : Tr("Silenciar", "Mute"),
+            Child = muteGlyph
+        };
+        muteBtn.MouseEnter += (_, _) => muteBtn.Background = new SolidColorBrush(BgBtnHover);
+        muteBtn.MouseLeave += (_, _) => muteBtn.Background = Brushes.Transparent;
+        muteBtn.PreviewMouseLeftButtonDown += (_, ev) =>
+        {
+            ev.Handled = true;
+            isMuted = !isMuted;
+            AudioMixerHelper.SetAppMute(capturedApp.DeviceId, capturedApp.Key, isMuted);
+            muteGlyph.Text = isMuted ? "\uE74F" : "\uE767";
+            muteGlyph.Foreground = new SolidColorBrush(isMuted ? Color.FromRgb(0xFB, 0x71, 0x85) : TextSecondary);
+        };
+        Grid.SetColumn(muteBtn, 0);
+        volRow.Children.Add(muteBtn);
+
+        var pctText = new TextBlock
+        {
+            Text = $"{Math.Round(capturedApp.Volume * 100)}%",
+            FontSize = 10,
+            Foreground = new SolidColorBrush(TextSecondary),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var slider = new Slider
+        {
+            Minimum = 0,
+            Maximum = 100,
+            Value = Math.Round(capturedApp.Volume * 100),
+            VerticalAlignment = VerticalAlignment.Center,
+            IsMoveToPointEnabled = true,
+            Style = _slimSliderStyle
+        };
+        slider.PreviewMouseLeftButtonDown += (_, _) => _isDraggingSlider = true;
+        slider.PreviewMouseLeftButtonUp += (_, _) => _isDraggingSlider = false;
+        slider.LostMouseCapture += (_, _) => _isDraggingSlider = false;
+        slider.ValueChanged += (_, ev) =>
+        {
+            if (!slider.IsMouseCaptureWithin && !_isDraggingSlider) return;
+            float scalar = (float)(ev.NewValue / 100.0);
+            pctText.Text = $"{Math.Round(ev.NewValue)}%";
+            AudioMixerHelper.SetAppVolume(capturedApp.DeviceId, capturedApp.Key, scalar);
+        };
+        Grid.SetColumn(slider, 1);
+        volRow.Children.Add(slider);
+
+        Grid.SetColumn(pctText, 2);
+        volRow.Children.Add(pctText);
+        root.Children.Add(volRow);
+
+        card.Child = root;
+        return card;
     }
 
     private static bool IsBrowserProcess(string procName)
@@ -1815,8 +2318,8 @@ public class SourcesHubWindow : Window
             var subRow = new Border
             {
                 CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(isCur ? Color.FromArgb(0x20, 0x22, 0xD3, 0xEE) : Color.FromArgb(0xFF, 0x1A, 0x1A, 0x1D)),
-                BorderBrush = new SolidColorBrush(isCur ? Color.FromArgb(0x55, 0x22, 0xD3, 0xEE) : BorderCardIdle),
+                Background = new SolidColorBrush(isCur ? AccentAlpha(0x20) : Color.FromArgb(0xFF, 0x1A, 0x1A, 0x1D)),
+                BorderBrush = new SolidColorBrush(isCur ? AccentAlpha(0x55) : BorderCardIdle),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(6, 5, 6, 5),
                 Margin = new Thickness(0, 0, 0, 4),
@@ -2509,7 +3012,7 @@ public class SourcesHubWindow : Window
             var qRow = new Border
             {
                 CornerRadius = new CornerRadius(5),
-                Background = new SolidColorBrush(captured.Selected ? Color.FromArgb(0x22, 0x22, 0xD3, 0xEE) : Colors.Transparent),
+                Background = new SolidColorBrush(captured.Selected ? AccentAlpha(0x22) : Colors.Transparent),
                 Padding = new Thickness(5, 4, 5, 4),
                 Margin = new Thickness(0, 0, 0, 2),
                 Cursor = Cursors.Hand
@@ -2646,14 +3149,12 @@ public class SourcesHubWindow : Window
         {
             if (YtMusicApiBridge.IsSteelSeriesInstalled())
                 _ = RefreshSonarRoutingAsync();
-            PopulateMixer(forceRebuild: true);
+            PopulateMixer(forceRebuild: _mixerPanel.Children.Count == 0);
         }
         else
         {
-            Populate(forceRebuild: true);
+            Populate(forceRebuild: _listPanel.Children.Count == 0);
         }
-
-        RepositionAboveTaskbar();
     }
 
     private void ShowCardOptionsPopup(Border anchor, SessionSnapshot snap, bool showPinBtn, bool isPinned)
@@ -2817,18 +3318,67 @@ public class SourcesHubWindow : Window
 
     public void PopulateMixer(bool forceRebuild = false)
     {
-        if (_isDraggingSlider) return;
+        _ = PopulateMixerAsync(forceRebuild);
+    }
 
-        RefreshMicFooterButton();
-        if (SettingsManager.Current.LumiSonarIntegrationEnabled && _sonarRoutingState == null && YtMusicApiBridge.IsSteelSeriesInstalled())
-            _ = RefreshSonarRoutingAsync();
+    private async Task PopulateMixerAsync(bool forceRebuild)
+    {
+        if (_isClosed || _isDraggingSlider) return;
+        if (!forceRebuild && _activeOptionsPopup != null && _activeOptionsPopup.IsOpen) return;
 
-        var devices = AudioMixerHelper.GetPlaybackDevicesWithApps();
-        _lastMixerDevices = devices;
-        var captureDevices = AudioMixerHelper.GetCaptureDevices();
-        _lastCaptureDevices = captureDevices;
-        var defaultMic = captureDevices.FirstOrDefault(d => d.IsDefault) ?? captureDevices.FirstOrDefault();
-        _footerOutputText.Text = YtMusicApiBridge.GetDefaultAudioOutputDisplayName();
+        if (_mixerPopulateInFlight)
+        {
+            if (forceRebuild) _pendingForceMixerPopulate = true;
+            return;
+        }
+
+        _mixerPopulateInFlight = true;
+        try
+        {
+            if (SettingsManager.Current.LumiSonarIntegrationEnabled && _sonarRoutingState == null && YtMusicApiBridge.IsSteelSeriesInstalled())
+                _ = RefreshSonarRoutingAsync();
+
+            var (devices, captureDevices, defaultOutputName) = await Task.Run(() =>
+            {
+                var d = AudioMixerHelper.GetPlaybackDevicesWithApps();
+                var c = AudioMixerHelper.GetCaptureDevices();
+                var o = YtMusicApiBridge.GetDefaultAudioOutputDisplayName();
+                return (d, c, o);
+            });
+
+            if (_isClosed || _isDraggingSlider) return;
+            if (!forceRebuild && _activeOptionsPopup != null && _activeOptionsPopup.IsOpen) return;
+
+            var defaultMic = captureDevices.FirstOrDefault(d => d.IsDefault) ?? captureDevices.FirstOrDefault();
+            RefreshMicFooterButton(defaultMic, usePreloaded: true);
+            _lastMixerDevices = devices;
+            _lastCaptureDevices = captureDevices;
+            if (!string.IsNullOrEmpty(defaultOutputName))
+                _footerOutputText.Text = defaultOutputName;
+
+            ApplyPopulatedMixer(devices, captureDevices, defaultMic, forceRebuild);
+        }
+        catch (Exception ex)
+        {
+            Logger.Debug(ex, "SourcesHubWindow.PopulateMixerAsync failed");
+        }
+        finally
+        {
+            _mixerPopulateInFlight = false;
+            if (_pendingForceMixerPopulate && !_isClosed)
+            {
+                _pendingForceMixerPopulate = false;
+                _ = PopulateMixerAsync(forceRebuild: true);
+            }
+        }
+    }
+
+    private void ApplyPopulatedMixer(
+        List<AudioMixerHelper.MixerDeviceSnapshot> devices,
+        List<AudioMixerHelper.MixerCaptureSnapshot> captureDevices,
+        AudioMixerHelper.MixerCaptureSnapshot? defaultMic,
+        bool forceRebuild)
+    {
 
         string sonarSig = _sonarRoutingState == null
             ? "NS"

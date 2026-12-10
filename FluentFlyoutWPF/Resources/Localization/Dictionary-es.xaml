@@ -194,7 +194,7 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="ShowUpdateNotificationsTitle">Mostrar notificaciones para actualizaciones</system:String>
     <system:String x:Key="HideTrayIconPerk">Ocultar ícono de la bandeja</system:String>
     <system:String x:Key="SponsorMeLink">Patrociname</system:String>
-    <system:String x:Key="TaskbarVisualizerOutputDeviceDescription">Cambia lo que muestra el visualizador cambiando el dispositivo de salida de FluentFlyout.</system:String>
+    <system:String x:Key="TaskbarVisualizerOutputDeviceDescription">Cambia lo que muestra el visualizador cambiando el dispositivo de salida de LumiSound.</system:String>
     <system:String x:Key="TaskbarVisualizerOutputDeviceTitle">Dispositivo de Salida</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Respalda y restaura tus ajustes</system:String>
     <system:String x:Key="ExportSettings">Exportar Ajustes</system:String>
@@ -384,4 +384,6 @@ Nota: Como proyecto de código abierto, estas opciones también están disponibl
     <system:String x:Key="AboutStoreLink">Microsoft Store</system:String>
     <system:String x:Key="AboutPackagesSubtitle">LumiSound se ha construido utilizando los siguientes paquetes de código abierto:</system:String>
     <system:String x:Key="AboutBasedOnLink">Basado en FluentFlyout (unchihugo)</system:String>
+    <system:String x:Key="LumiAccentColorTitle">Color de acento de LumiSound</system:String>
+    <system:String x:Key="LumiAccentColorDesc">Elige un color preestablecido para la Central de Audio, controles, barra de progreso y visualizador.</system:String>
 </ResourceDictionary>
