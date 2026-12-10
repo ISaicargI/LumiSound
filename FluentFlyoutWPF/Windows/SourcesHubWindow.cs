@@ -1458,6 +1458,17 @@ public class SourcesHubWindow : Window
                 onPrimaryClick: async () => await TriggerExternalAppSearchAsync(targetApp, cleanQuery, openWebFallback: false, expectedTitle: capturedSong.Title),
                 onWebFallbackClick: targetApp == "Amazon"
                     ? async () => await TriggerExternalAppSearchAsync("Amazon", cleanQuery, openWebFallback: true, expectedTitle: capturedSong.Title)
+                    : null,
+                onQueueOnlyClick: targetApp == "Spotify"
+                    ? async () =>
+                    {
+                        ShowStatusBanner(Tr($"Agregando \"{capturedSong.Title}\" a tu biblioteca de Spotify...", $"Adding \"{capturedSong.Title}\" to your Spotify library..."));
+                        bool ok = await YtMusicApiBridge.TrySaveSpotifyTrackToLibraryAsync(cleanQuery, capturedSong.Title);
+                        if (ok)
+                            ShowStatusBanner(Tr($"\"{capturedSong.Title}\" agregada en Spotify", $"\"{capturedSong.Title}\" added in Spotify"));
+                        else
+                            HideStatusBanner();
+                    }
                     : null);
             _searchResultsPanel.Children.Add(row);
         }
@@ -1585,7 +1596,9 @@ public class SourcesHubWindow : Window
                 CornerRadius = new CornerRadius(6),
                 Background = new SolidColorBrush(BgBtnIdle),
                 Margin = new Thickness(0, 0, 5, 0),
-                ToolTip = Tr("Agregar a la fila (sin interrumpir)", "Add to queue (without interrupting)"),
+                ToolTip = appMode == "YTM"
+                    ? Tr("Agregar a la fila (sin interrumpir)", "Add to queue (without interrupting)")
+                    : Tr("Agregar a playlist / biblioteca en Spotify", "Add to playlist / library in Spotify"),
                 Child = queueGlyph
             };
             queueBtn.MouseEnter += (_, _) => queueBtn.Background = new SolidColorBrush(BgBtnHover);
@@ -1622,14 +1635,14 @@ public class SourcesHubWindow : Window
             actions.Children.Add(webBtn);
         }
 
-        var actionGlyph = MakeGlyph(appMode == "YTM" ? "\uE768" : "\uE8A7", 11, TextOnCyan);
+        var actionGlyph = MakeGlyph("\uE768", 11, TextOnCyan);
         var playBadge = new Border
         {
             Width = 26,
             Height = 26,
             CornerRadius = new CornerRadius(6),
             Background = new SolidColorBrush(CyanAccent),
-            ToolTip = appMode == "YTM" ? Tr("Reproducir ahora", "Play now") : Tr($"Abrir en {appMode}", $"Open in {appMode}"),
+            ToolTip = Tr("Reproducir ahora", "Play now"),
             Child = actionGlyph
         };
         actions.Children.Add(playBadge);

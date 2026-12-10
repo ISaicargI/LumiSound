@@ -1254,9 +1254,25 @@ public static class YtMusicApiBridge
     private const byte VK_RETURN = 0x0D;
     private const uint KEYEVENTF_KEYUP = 0x0002;
 
-    private static async Task<bool> TryInvokePlayButtonInWindowAsync(string processName, string? expectedTitle, int maxWaitMs = 4500)
+    private static string NormalizeSearchToken(string? text)
     {
-        string titleToken = (expectedTitle ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        // Strip parenthetical suffixes like "(Remastered)" / "(Live)" and diacritics for reliable UIA label matching
+        string trimmed = text.Split('(')[0].Split('[')[0].Trim();
+        string formD = trimmed.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(formD.Length);
+        foreach (char ch in formD)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(char.ToLowerInvariant(ch));
+        }
+        return sb.ToString().Normalize(NormalizationForm.FormC).Trim();
+    }
+
+    private static async Task<bool> TryInvokePlayButtonInWindowAsync(string processName, string? expectedTitle, int maxWaitMs = 5000)
+    {
+        string normTitle = NormalizeSearchToken(expectedTitle);
+        string firstWord = normTitle.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
         var sw = Stopwatch.StartNew();
 
         while (sw.ElapsedMilliseconds < maxWaitMs)
@@ -1281,16 +1297,26 @@ public static class YtMusicApiBridge
                 var winRect = root.Current.BoundingRectangle;
                 if (winRect.IsEmpty || winRect.Height < 200) continue;
 
-                // Exclude top header bar and bottom transport bar (where global Play/Pause lives)
-                double minTop = winRect.Top + 90;
-                double maxBottom = winRect.Bottom - 95;
+                // Strictly isolate the CENTER search results column:
+                // - Exclude top search/nav bar and bottom transport bar
+                // - Exclude left sidebar ("Tu biblioteca" playlists!) and right Now-Playing sidebar on Spotify
+                double minTop = winRect.Top + 115;
+                double maxBottom = winRect.Bottom - 105;
+                double minLeft = winRect.Width >= 850
+                    ? winRect.Left + Math.Max(260, winRect.Width * 0.23)
+                    : winRect.Left + 80;
+                double maxRight = winRect.Width >= 1050
+                    ? winRect.Right - Math.Max(260, winRect.Width * 0.20)
+                    : winRect.Right - 20;
 
                 var buttons = root.FindAll(TreeScope.Descendants,
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
                 if (buttons == null || buttons.Count == 0) continue;
 
-                AutomationElement? bestMatch = null;
-                AutomationElement? fallbackPlay = null;
+                AutomationElement? bestTitleMatch = null;
+                double bestTitleTop = double.MaxValue;
+                AutomationElement? topmostGenericPlay = null;
+                double genericPlayTop = double.MaxValue;
 
                 for (int i = 0; i < buttons.Count; i++)
                 {
@@ -1306,24 +1332,43 @@ public static class YtMusicApiBridge
 
                     if (rect.IsEmpty || rect.Width < 12 || rect.Height < 12) continue;
                     if (rect.Top < minTop || rect.Bottom > maxBottom) continue;
+                    if (rect.Left < minLeft || rect.Right > maxRight) continue;
 
-                    bool isPlayLabel =
-                        name.StartsWith("Reproducir", StringComparison.OrdinalIgnoreCase) ||
-                        name.StartsWith("Play", StringComparison.OrdinalIgnoreCase);
-                    if (!isPlayLabel) continue;
+                    string cleanName = name.Trim();
+                    bool isPlayPrefix =
+                        cleanName.StartsWith("Reproducir", StringComparison.OrdinalIgnoreCase) ||
+                        cleanName.StartsWith("Play", StringComparison.OrdinalIgnoreCase);
+                    if (!isPlayPrefix) continue;
 
-                    // Exact match with the song title (e.g. "Reproducir Vampiresa" / "Play Vampiresa")
-                    if (!string.IsNullOrEmpty(titleToken) &&
-                        name.Contains(titleToken, StringComparison.OrdinalIgnoreCase))
+                    string normName = NormalizeSearchToken(cleanName);
+
+                    // 1) Strong match: button name explicitly contains the requested song title
+                    if (!string.IsNullOrEmpty(normTitle) &&
+                        (normName.Contains(normTitle, StringComparison.Ordinal) ||
+                         (firstWord.Length >= 4 && normName.Contains(firstWord, StringComparison.Ordinal))))
                     {
-                        bestMatch = btn;
-                        break;
+                        if (rect.Top < bestTitleTop)
+                        {
+                            bestTitleTop = rect.Top;
+                            bestTitleMatch = btn;
+                        }
+                        continue;
                     }
 
-                    fallbackPlay ??= btn;
+                    // 2) Generic exact "Reproducir" / "Play" (e.g. Top Result green circle button with no title suffix)
+                    // NEVER accept "Reproducir <unrelated playlist>"!
+                    bool isExactGeneric =
+                        cleanName.Equals("Reproducir", StringComparison.OrdinalIgnoreCase) ||
+                        cleanName.Equals("Play", StringComparison.OrdinalIgnoreCase);
+                    if (isExactGeneric && rect.Top < genericPlayTop)
+                    {
+                        genericPlayTop = rect.Top;
+                        topmostGenericPlay = btn;
+                    }
                 }
 
-                var target = bestMatch ?? fallbackPlay;
+                // Wait at least 1.8s for an explicit title match so Spotify finishes replacing previous search results
+                AutomationElement? target = bestTitleMatch ?? (sw.ElapsedMilliseconds >= 1800 ? topmostGenericPlay : null);
                 if (target != null)
                 {
                     if (target.TryGetCurrentPattern(InvokePattern.Pattern, out var invObj) && invObj is InvokePattern inv)
@@ -1345,6 +1390,91 @@ public static class YtMusicApiBridge
             }
             catch { }
         }
+
+        return false;
+    }
+
+    public static async Task<bool> TrySaveSpotifyTrackToLibraryAsync(string query, string? expectedTitle = null)
+    {
+        string clean = query.Trim();
+        try
+        {
+            if (!HasRunningProcess("Spotify"))
+            {
+                await LaunchAndSearchSpotifyAsync(clean, expectedTitle);
+                return false;
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = $"spotify:search:{clean.Replace("+", " ")}",
+                UseShellExecute = true
+            });
+            TryBringProcessWindowToFront("Spotify");
+            await Task.Delay(1100);
+
+            IntPtr hwnd = IntPtr.Zero;
+            var procs = Process.GetProcessesByName("Spotify");
+            foreach (var p in procs)
+            {
+                if (hwnd == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero)
+                    hwnd = p.MainWindowHandle;
+                p.Dispose();
+            }
+            if (hwnd == IntPtr.Zero) return false;
+
+            var root = AutomationElement.FromHandle(hwnd);
+            if (root == null) return false;
+            var winRect = root.Current.BoundingRectangle;
+            double minTop = winRect.Top + 115;
+            double maxBottom = winRect.Bottom - 105;
+            double minLeft = winRect.Width >= 850 ? winRect.Left + Math.Max(260, winRect.Width * 0.23) : winRect.Left + 80;
+            double maxRight = winRect.Width >= 1050 ? winRect.Right - Math.Max(260, winRect.Width * 0.20) : winRect.Right - 20;
+
+            var buttons = root.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            if (buttons == null) return false;
+
+            AutomationElement? saveBtn = null;
+            double bestTop = double.MaxValue;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                var btn = buttons[i];
+                string name;
+                System.Windows.Rect rect;
+                try
+                {
+                    name = btn.Current.Name ?? string.Empty;
+                    rect = btn.Current.BoundingRectangle;
+                }
+                catch { continue; }
+
+                if (rect.IsEmpty || rect.Top < minTop || rect.Bottom > maxBottom || rect.Left < minLeft || rect.Right > maxRight)
+                    continue;
+
+                bool isAddBtn =
+                    name.Contains("Guardar en Tu biblioteca", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Agregar a Tus me gusta", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Añadir a Tus me gusta", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Agregar a playlist", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Save to Your Library", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Add to Liked Songs", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Add to playlist", StringComparison.OrdinalIgnoreCase);
+
+                if (isAddBtn && rect.Top < bestTop)
+                {
+                    bestTop = rect.Top;
+                    saveBtn = btn;
+                }
+            }
+
+            if (saveBtn != null && saveBtn.TryGetCurrentPattern(InvokePattern.Pattern, out var invObj) && invObj is InvokePattern inv)
+            {
+                inv.Invoke();
+                return true;
+            }
+        }
+        catch { }
 
         return false;
     }
