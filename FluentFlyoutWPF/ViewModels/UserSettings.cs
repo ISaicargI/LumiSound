@@ -805,6 +805,9 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial List<string> LumiHiddenAudioApps { get; set; }
 
+    [ObservableProperty]
+    public partial string LumiSelectedSearchApp { get; set; }
+
     [XmlIgnore]
     private bool _initializing = true;
 
@@ -917,6 +920,7 @@ public partial class UserSettings : ObservableObject
         LumiAccentColorId = "Cyan";
         LumiHideExtraAudioApps = false;
         LumiHiddenAudioApps = [];
+        LumiSelectedSearchApp = "YTM";
 
         PropertyChanged += OnPropertyChangedSaveSettings;
     }
@@ -1272,6 +1276,7 @@ public partial class UserSettings : ObservableObject
             LumiAccentColorId = "Cyan";
             LumiHideExtraAudioApps = false;
             LumiHiddenAudioApps = [];
+            LumiSelectedSearchApp = "YTM";
             AmongUsColorId = "Cyan";
             AmongUsHeadphonesEnabled = false;
 

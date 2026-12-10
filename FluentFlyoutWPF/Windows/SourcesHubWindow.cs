@@ -742,6 +742,9 @@ public class SourcesHubWindow : Window
         Grid.SetColumn(inputOverlay, 1);
         searchRow.Children.Add(inputOverlay);
 
+        var savedApp = SettingsManager.Current.LumiSelectedSearchApp;
+        _selectedSearchApp = savedApp is "Spotify" or "Amazon" ? savedApp : "YTM";
+
         var targetStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (var appKey in new[] { "YTM", "Spotify", "Amazon" })
         {
@@ -768,6 +771,7 @@ public class SourcesHubWindow : Window
             {
                 ev.Handled = true;
                 _selectedSearchApp = captured;
+                SettingsManager.Current.LumiSelectedSearchApp = captured;
                 UpdateTargetChipStyles();
                 if (!string.IsNullOrWhiteSpace(_searchBox.Text))
                     await ExecuteSearchForSelectedAppAsync(_searchBox.Text);
@@ -1455,15 +1459,15 @@ public class SourcesHubWindow : Window
             string cleanArtist = capturedSong.Subtitle.Split('•')[0].Trim();
             string cleanQuery = string.IsNullOrWhiteSpace(cleanArtist) ? capturedSong.Title : $"{capturedSong.Title} {cleanArtist}";
             var row = BuildSearchResultRow(capturedSong, targetApp,
-                onPrimaryClick: async () => await TriggerExternalAppSearchAsync(targetApp, cleanQuery, openWebFallback: false, expectedTitle: capturedSong.Title),
+                onPrimaryClick: async () => await TriggerExternalAppSearchAsync(targetApp, cleanQuery, openWebFallback: false, expectedTitle: capturedSong.Title, expectedArtist: cleanArtist),
                 onWebFallbackClick: targetApp == "Amazon"
-                    ? async () => await TriggerExternalAppSearchAsync("Amazon", cleanQuery, openWebFallback: true, expectedTitle: capturedSong.Title)
+                    ? async () => await TriggerExternalAppSearchAsync("Amazon", cleanQuery, openWebFallback: true, expectedTitle: capturedSong.Title, expectedArtist: cleanArtist)
                     : null,
                 onQueueOnlyClick: targetApp == "Spotify"
                     ? async () =>
                     {
                         ShowStatusBanner(Tr($"Agregando \"{capturedSong.Title}\" a tu biblioteca de Spotify...", $"Adding \"{capturedSong.Title}\" to your Spotify library..."));
-                        bool ok = await YtMusicApiBridge.TrySaveSpotifyTrackToLibraryAsync(cleanQuery, capturedSong.Title);
+                        bool ok = await YtMusicApiBridge.TrySaveSpotifyTrackToLibraryAsync(cleanQuery, capturedSong.Title, cleanArtist);
                         if (ok)
                             ShowStatusBanner(Tr($"\"{capturedSong.Title}\" agregada en Spotify", $"\"{capturedSong.Title}\" added in Spotify"));
                         else
@@ -1474,12 +1478,12 @@ public class SourcesHubWindow : Window
         }
     }
 
-    private async Task TriggerExternalAppSearchAsync(string targetApp, string cleanQuery, bool openWebFallback, string? expectedTitle = null)
+    private async Task TriggerExternalAppSearchAsync(string targetApp, string cleanQuery, bool openWebFallback, string? expectedTitle = null, string? expectedArtist = null)
     {
         if (targetApp == "Spotify")
         {
             ShowStatusBanner(Tr("Reproduciendo canción en Spotify...", "Playing song in Spotify..."));
-            await YtMusicApiBridge.LaunchAndSearchSpotifyAsync(cleanQuery, expectedTitle);
+            await YtMusicApiBridge.LaunchAndSearchSpotifyAsync(cleanQuery, expectedTitle, expectedArtist);
             _searchBox.Text = "";
             _searchResultsPanel.Children.Clear();
             _searchResultsScroll.Visibility = Visibility.Collapsed;
@@ -1489,14 +1493,14 @@ public class SourcesHubWindow : Window
         {
             if (openWebFallback)
             {
-                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, openWebFallback: true);
+                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, expectedArtist, openWebFallback: true);
                 ShowStatusBanner(Tr($"Abriendo Amazon Music para \"{cleanQuery}\"...", $"Opening Amazon Music for \"{cleanQuery}\"..."));
             }
             else
             {
                 try { Clipboard.SetText(cleanQuery); } catch { }
                 ShowStatusBanner(Tr($"Reproduciendo \"{cleanQuery}\" en Amazon Music...", $"Playing \"{cleanQuery}\" in Amazon Music..."));
-                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, openWebFallback: false);
+                await YtMusicApiBridge.LaunchAmazonMusicAsync(cleanQuery, expectedTitle, expectedArtist, openWebFallback: false);
                 HideStatusBanner();
             }
         }
